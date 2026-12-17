@@ -14,14 +14,13 @@ permissions:
   contents: write
   pages: write
   id-token: write
-  models: read
 concurrency:
   group: signal-brief
   cancel-in-progress: false
 jobs:
   call:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -29,11 +28,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
+      - name: Cache the free AI model
+        uses: actions/cache@v4
+        with: {path: ~/.ollama/models, key: ollama-qwen2.5-7b-v1}
+      - name: Start the free AI model (runs on GitHub's computer; no key, no cost)
+        continue-on-error: true
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (OLLAMA_MODELS=$HOME/.ollama/models ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          OLLAMA_MODELS=$HOME/.ollama/models ollama pull qwen2.5:7b
+          echo "SB_LOCAL_MODEL=qwen2.5:7b" >> "$GITHUB_ENV"
       - name: Make the call
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SB_FORCE: ${{ inputs.force }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WATCH: ${{ vars.WATCH || 'GOOGL,ASTS,ANT' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/nightly.py --fetch

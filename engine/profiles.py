@@ -188,53 +188,44 @@ def case_from_facts(p):
     return {"for": pro, "against": con}
 
 
-# ---------- AI research (free: GitHub Models inside GitHub Actions) ----------
+# ---------- AI research (free: an open model running inside the GitHub job, no key, no cost) ----------
 AI_SYSTEM = """You are a sceptical equity analyst writing for a UK beginner who might bet £10-20 for fun.
-Use the FACTS provided. You may add well-established general knowledge about the company, its products or the drug
-and its history, but never invent numbers, dates or events, and say "unclear" when you don't know.
+Use ONLY the FACTS given. If the FACTS don't say something, write "unclear". Never invent numbers, dates, trials or events.
 Plain English, short sentences, no jargon. Never tell the reader to buy or sell."""
 
 AI_USER = """Company: {name} ({sym})
 Why it's on the list today: {why}
 FACTS (JSON): {facts}
 
-Return only JSON with these keys:
-"what": one sentence a 12-year-old would understand about what the company does and who pays it,
-"pitch": how the company could win, 2 sentences,
-"upside": what a win could mean for the share price, using only the analysts' targets or other numbers in FACTS; else "unclear",
-"risks": a list of the 2-3 biggest ways this goes wrong,
-"evidence": for drug companies, how strong the trial evidence in FACTS looks and any red flags you know of (failed or mixed trials,
-  FDA pushback, controversies like aducanumab's 2021 approval); for others, how solid the story looks,
+Return only a JSON object with these keys:
+"what": one sentence a 12-year-old would understand: what the company does and who pays it,
+"pitch": how the company could win, in 2 sentences, based on the FACTS,
+"upside": what a win could mean for the share price, using only analysts' targets or numbers in FACTS; otherwise "unclear",
+"risks": a list of the 2-3 biggest ways this goes wrong, based on the FACTS (losses, cash running out, falls from the high, trial or FDA wording, headlines),
+"evidence": for drug companies, what the trial sentences in FACTS actually show and anything that sounds weak or worrying; for others, how solid the story looks from the FACTS,
 "verdict": exactly one of "Pure gamble", "Speculative with a real case", "Avoid",
 "confidence": "low", "medium" or "high" """
 
-GH_MODELS = ["openai/gpt-4.1", "openai/gpt-4.1-mini", "openai/gpt-4o-mini"]
+LOCAL_MODEL = os.environ.get("SB_LOCAL_MODEL", "")
 
 
-def _chat_github(system, user):
-    token = os.environ.get("GITHUB_TOKEN")
-    if not token:
+def _chat_local(system, user):
+    """Ollama on the GitHub runner (started by the workflow). Returns (text, model) or (None, None)."""
+    if not LOCAL_MODEL:
         return None, None
-    last = None
-    for model in GH_MODELS:
-        body = {"model": model, "temperature": 0.2, "max_tokens": 900,
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(body).encode(),
-                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
-                                              "Accept": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=90) as r:
-                out = json.loads(r.read())
-            return out["choices"][0]["message"]["content"], model
-        except Exception as e:
-            last = e
-            continue
-    raise last
+    body = {"model": LOCAL_MODEL, "stream": False, "format": "json",
+            "options": {"temperature": 0.2, "num_predict": 700, "num_ctx": 4096},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    req = urllib.request.Request("http://127.0.0.1:11434/api/chat", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=600) as r:
+        out = json.loads(r.read())
+    return out["message"]["content"], LOCAL_MODEL
 
 
 def ai_research(sym, name, why, facts):
     """Free AI write-up from the facts gathered tonight. Returns None when no model is available."""
-    text, model = _chat_github(AI_SYSTEM, AI_USER.format(name=name, sym=sym, why=why, facts=json.dumps(facts)[:6000]))
+    text, model = _chat_local(AI_SYSTEM, AI_USER.format(name=name, sym=sym, why=why, facts=json.dumps(facts)[:5000]))
     if not text:
         return None
     res = json.loads(text[text.find("{"): text.rfind("}") + 1])
@@ -246,5 +237,6 @@ def ai_research(sym, name, why, facts):
     res["verdict"] = res.get("verdict") if res.get("verdict") in ("Pure gamble", "Speculative with a real case", "Avoid") else "Pure gamble"
     res["confidence"] = res.get("confidence") if res.get("confidence") in ("low", "medium", "high") else "low"
     res["sources"] = []
-    res["by"] = f"AI summary ({model.split('/')[-1]}) from the facts on this page. It can be wrong: check the filing and news links."
+    res["by"] = (f"AI summary written by a free open model ({model}) from the facts on this page only. "
+                 "It can be wrong: check the filing and news links.")
     return res
