@@ -19,16 +19,18 @@ UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/60
 ERRORS = {}
 
 
-def get_json(url, timeout=15, tries=2):
+def get_json(url, timeout=15, tries=3):
     last = None
     for k in range(tries):
         try:
+            time.sleep(0.15)  # be polite: Nasdaq throttles bursts from one address
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read())
         except Exception as e:  # noqa: BLE001 - retried, then reported by caller
             last = e
-            time.sleep(1.0 * (k + 1))
+            code = getattr(e, "code", None)
+            time.sleep((6.0 if code in (403, 429) else 1.0) * (k + 1))
     host = urllib.parse.urlparse(url).netloc
     ERRORS[host] = ERRORS.get(host, 0) + 1
     ERRORS.setdefault(host + " last", str(last)[:80])
@@ -86,7 +88,7 @@ def _fx_rows():
         return rows
 
 
-def history(symbols, workers=12):
+def history(symbols, workers=4):
     """Returns ({symbol: rows}, {symbol: source}, [missing]). USD listings only, except
     symbols ending in .L (London), which are converted to GBP rows."""
     out, src, missing = {}, {}, []
@@ -95,7 +97,7 @@ def history(symbols, workers=12):
         if s == "GBPUSD=X":
             return s, _fx_rows(), "fx"
         order = (("yahoo", _yahoo_rows),) if s.endswith(".L") else \
-            (("nasdaq", _nasdaq_rows), ("yahoo", _yahoo_rows), ("cboe", _cboe_rows))
+            (("nasdaq", _nasdaq_rows), ("yahoo", _yahoo_rows))
         for name, fn in order:
             try:
                 rows, cur = fn(s)
