@@ -60,19 +60,52 @@ def financials(sym):
     return out
 
 
-def news(sym, k=3):
-    j = get_json(f"https://api.nasdaq.com/api/news/topic/articlebysymbol?q={sym.lower()}|stocks&offset=0&limit={k}", tries=2)
-    return [{"title": r["title"].strip()[:140], "date": r.get("created", ""), "publisher": r.get("publisher", "")[:40],
-             "url": "https://www.nasdaq.com" + r["url"]}
-            for r in ((j.get("data") or {}).get("rows") or [])[:k] if str(r.get("url", "")).startswith("/articles/")]
+def news(sym, name="", k=3):
+    """Recent headlines that actually name the company (the feed also returns loosely related market stories)."""
+    j = get_json(f"https://api.nasdaq.com/api/news/topic/articlebysymbol?q={sym.lower()}|stocks&offset=0&limit=12", tries=2)
+    word = re.sub(r"[^A-Za-z0-9 ]", "", (name or "").split(",")[0]).split()
+    key = word[0].lower() if word and len(word[0]) > 2 else None
+    out = []
+    for r in ((j.get("data") or {}).get("rows") or []):
+        t = r.get("title", "")
+        if not str(r.get("url", "")).startswith("/articles/"):
+            continue
+        if sym.upper() in t.upper().split() or (key and key in t.lower()) or f"({sym.upper()})" in t.upper():
+            out.append({"title": t.strip()[:140], "date": r.get("created", ""), "publisher": r.get("publisher", "")[:40],
+                        "url": "https://www.nasdaq.com" + r["url"]})
+        if len(out) >= k:
+            break
+    return out
+
+
+_SEC_TICKERS = None
+
+
+def sec_industry(sym):
+    """The official industry the company files under with the SEC (e.g. 'Printed Circuit Boards')."""
+    global _SEC_TICKERS
+    import wildcard
+    if _SEC_TICKERS is None:
+        try:
+            _SEC_TICKERS = {v["ticker"].upper(): v["cik_str"] for v in json.loads(wildcard._sec_get("https://www.sec.gov/files/company_tickers.json")).values()}
+        except Exception:
+            _SEC_TICKERS = {}
+    cik = _SEC_TICKERS.get(sym.upper())
+    if not cik:
+        return None
+    d = json.loads(wildcard._sec_get(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json"))
+    return (d.get("sicDescription") or "").strip().capitalize() or None
 
 
 def trial_quotes(text, k=3):
     """Sentences about trials and the FDA, quoted from the company's own filing."""
+    import html
+    text = html.unescape(text or "").replace("\u2022", " ")
     keys = r"primary endpoint|statistically significant|p\s*[<=]|Phase 3|Phase III|met its|did not meet|advisory committee|complete response|NDA|BLA|PDUFA"
     out = []
     for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text or "")):
-        if re.search(keys, s, re.I) and 40 < len(s) < 360 and s not in out:
+        if (re.search(keys, s, re.I) and 40 < len(s) < 360 and s not in out
+                and not re.search(r"\b(I|we) (look forward|are (excited|pleased|thrilled))", s, re.I)):
             out.append(s.strip())
         if len(out) >= k:
             break
@@ -107,7 +140,11 @@ def profile(sym, price=None):
     except Exception:
         pass
     try:
-        p["news"] = news(sym)
+        p["news"] = news(sym, p.get("name", ""))
+    except Exception:
+        pass
+    try:
+        p["official_industry"] = sec_industry(sym)
     except Exception:
         pass
     if price:

@@ -415,7 +415,7 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
     {it.detail&&<div style={{fontSize:13.5,color:C.sub,marginTop:4,lineHeight:1.45}}>{it.detail}</div>}
     <ForYou text={it.for_you}/>
    </div>}
-   {p?.about&&<>{head('What it does')}<div style={{...card,fontSize:14.5,lineHeight:1.5}}>{p.about}</div></>}
+   {(p?.about||p?.official_industry)&&<>{head('What it does')}<div style={{...card,fontSize:14.5,lineHeight:1.5}}>{p.official_industry&&<div style={{fontSize:12.5,color:C.sub,marginBottom:6}}>Official industry: {p.official_industry}</div>}{p.about}</div></>}
    {stats.length>0&&<>{head('The numbers')}<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
     {stats.map(([k,v])=><div key={k} style={{...card,padding:12}}><div style={{fontSize:11.5,color:C.sub}}>{k}</div><div style={{fontSize:16,fontWeight:700,marginTop:2}}>{v}</div></div>)}
    </div>
