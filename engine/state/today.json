@@ -1,6 +1,6 @@
 {
  "as_of_close": "2026-12-16",
- "generated_utc": "2026-12-17T20:25:08+00:00",
+ "generated_utc": "2026-12-17T20:29:48+00:00",
  "call": "rust",
  "headline": "Hold steady.",
  "summary": "Global shares are 10.6% below their recent high. Falls like this are part of investing.",
@@ -1216,7 +1216,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Mineralys Therapeutics is a biopharmaceutical company focused on developing medicines to target hypertension and related comorbidities such as chronic kidney disease, obstructive sleep apnea and other diseases driven by dysregulated aldosterone. Its initial product candidate, lorundrostat, is an investigational, proprietary, orally administered, highly selective aldosterone synthase inhibitor.",
    "website": "https://mineralystx.com",
-   "cap": 1164968611.0,
+   "cap": 1162630704.0,
    "high52": 38.4,
    "low52": 12.875,
    "analysts": {
@@ -1237,12 +1237,6 @@
    },
    "news": [
     {
-     "title": "Biotech Stocks Facing FDA Decision In December 2026",
-     "date": "Nov 30, 2026",
-     "publisher": "RTTNews",
-     "url": "https://www.nasdaq.com/articles/biotech-stocks-facing-fda-decision-december-2026"
-    },
-    {
      "title": "Mineralys' Lorundrostat Sustains Blood Pressure Reduction Through 48 Weeks",
      "date": "Nov 9, 2026",
      "publisher": "RTTNews",
@@ -1253,8 +1247,15 @@
      "date": "Nov 4, 2026",
      "publisher": "Fintel",
      "url": "https://www.nasdaq.com/articles/mineralys-therapeutics-reports-third-quarter-2026-financial-results-and-provides-corporate"
+    },
+    {
+     "title": "What Mineralys Therapeutics (MLYS) Said on Its Q3 Earnings Call",
+     "date": "Nov 4, 2026",
+     "publisher": "MarketBeat",
+     "url": "https://www.nasdaq.com/articles/what-mineralys-therapeutics-mlys-said-its-q3-earnings-call"
     }
    ],
+   "official_industry": "Pharmaceutical preparations",
    "price": 12.89,
    "case": {
     "for": [
@@ -1268,9 +1269,9 @@
    },
    "trial": {
     "quotes": [
-     "I look forward to helping bring new treatment options, like lorundrostat, to patients with hypertension and other conditions where modulating dysregulated aldosterone may provide significant benefit.&#8221; Recent Highlights and Upcoming Milestones &#8226; Lorundrostat New Drug Application (NDA) &#8212; The U.S.",
+     "EX-99.1 3 mlys2026q28kex991.htm EX-99.1 Document Exhibit 99.1 Mineralys Therapeutics Reports Second Quarter 2026 Financial Results and Provides Corporate Update \u2013 PDUFA target date of December 22, 2026 for lorundrostat; commercial preparations on-track for launch upon approval \u2013 \u2013 Appoints accomplished cardiovascular medicine executive Dr.",
      "Food and Drug Administration (FDA) continues its review of the NDA for lorundrostat for the treatment of hypertension in combination with other antihypertensive drugs, with a Prescription Drug User Fee Act (PDUFA) target date of December 22, 2026.",
-     "&#8226; Transform-HTN Open-Label Extension Trial &#8212; The Company&#8217;s ongoing Transform-HTN open-label extension trial, which supported the NDA submission, continues to enable participants to receive lorundrostat and generate additional long-term safety and efficacy data."
+     "Transform-HTN Open-Label Extension Trial \u2014 The Company\u2019s ongoing Transform-HTN open-label extension trial, which supported the NDA submission, continues to enable participants to receive lorundrostat and generate additional long-term safety and efficacy data."
     ],
     "source": "https://www.sec.gov/Archives/edgar/data/1933414/000193341426000112/mlys2026q28kex991.htm"
    }
@@ -1282,7 +1283,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Praxis Precision Medicines is a fully integrated, leading central nervous system (CNS) precision neuroscience biopharmaceutical company, translating insights from genetic epilepsies into the development of therapies for CNS disorders characterized by neuronal excitation-inhibition imbalance. Praxis is applying genetic insights to the discovery and development of therapies for rare and more prevalent neurological diso",
    "website": "https://www.praxismedicines.com",
-   "cap": 10159271453.0,
+   "cap": 10182051969.0,
    "high52": 408.74,
    "low52": 236.795,
    "analysts": {
@@ -1303,24 +1304,25 @@
    },
    "news": [
     {
-     "title": "Stocks Finish Sharply Higher as AI Sentiment Improves",
-     "date": "Dec 17, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-finish-sharply-higher-ai-sentiment-improves"
+     "title": "Praxis Precision Medicines, Inc. Provides Regulatory Update on New Drug Applications and Clinical Studies",
+     "date": "Dec 16, 2026",
+     "publisher": "Fintel",
+     "url": "https://www.nasdaq.com/articles/praxis-precision-medicines-inc-provides-regulatory-update-new-drug-applications-and"
     },
     {
-     "title": "Stocks Edge Higher on Tech Stock Strength",
+     "title": "Praxis Provides Regulatory Update On Ulixacaltamide And Relutrigine Programs; Stock Down",
      "date": "Dec 16, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-edge-higher-tech-stock-strength"
+     "publisher": "RTTNews",
+     "url": "https://www.nasdaq.com/articles/praxis-provides-regulatory-update-ulixacaltamide-and-relutrigine-programs-stock-down"
     },
     {
-     "title": "Stocks Supported as Sentiment in the AI Trade Improves",
-     "date": "Dec 16, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-supported-sentiment-ai-trade-improves"
+     "title": "Praxis Precision Medicines, Inc. Reports Third Quarter 2026 Financial Results and Provides Regulatory Updates",
+     "date": "Nov 9, 2026",
+     "publisher": "Fintel",
+     "url": "https://www.nasdaq.com/articles/praxis-precision-medicines-inc-reports-third-quarter-2026-financial-results-and-provides"
     }
    ],
+   "official_industry": "Pharmaceutical preparations",
    "price": 355.5,
    "case": {
     "for": [
@@ -1334,7 +1336,7 @@
    "trial": {
     "quotes": [
      "Ulixacaltamide is the first and only investigational therapy to demonstrate positive results in a Phase 3 program in ET and was granted Breakthrough Therapy Designation by the FDA in December 2025.",
-     "&#8226; NDA review is progressing as expected, with a PDUFA date of January 29, 2027.",
+     "NDA review is progressing as expected, with a PDUFA date of January 29, 2027.",
      "The agency confirmed that no advisory committee meeting is planned."
     ],
     "source": "https://www.sec.gov/Archives/edgar/data/1689548/000168954826000082/praxisq22026pr.htm"
@@ -1347,7 +1349,7 @@
    "industry": "Electric Utilities: Central",
    "about": "Fervo Energy is a modern power company built around one of the market's most important needs: affordable, dependable new power supply. Through the large-scale deployment of enhanced geothermal systems, Fervo has established a repeatable, industrial approach to building utility-scale power.",
    "website": "https://fervoenergy.com/",
-   "cap": 5363479071.0,
+   "cap": 5384130531.0,
    "high52": 42.65,
    "low52": 7.635,
    "financials": {
@@ -1377,6 +1379,7 @@
      "url": "https://www.nasdaq.com/articles/fervo-energy-expands-cape-station-grid-access-105-mw-deal"
     }
    ],
+   "official_industry": "Electric services",
    "price": 16.565,
    "case": {
     "for": [],
@@ -1392,7 +1395,7 @@
    "industry": "Auto Parts:O.E.M.",
    "about": "AEye offers unique software-defined lidar solutions that enable advanced driver-assistance, vehicle autonomy, smart infrastructure, security, and logistics applications that save lives and propel the future of transportation and mobility. AEye's flagship product, Apollo, has been widely recognized for its small form factor and its ability to detect objects at up to one kilometer.",
    "website": "https://www.aeye.ai",
-   "cap": 37451244.0,
+   "cap": 37177416.0,
    "high52": 3.05,
    "low52": 0.5802,
    "analysts": {
@@ -1411,26 +1414,8 @@
     "cash": 86460000.0,
     "runway_years": 3.1
    },
-   "news": [
-    {
-     "title": "Notable Thursday Option Activity: BHVN, SPOT, TE",
-     "date": "Dec 17, 2026",
-     "publisher": "BNK Invest",
-     "url": "https://www.nasdaq.com/articles/notable-thursday-option-activity-bhvn-spot-te"
-    },
-    {
-     "title": "Noteworthy Thursday Option Activity: CPS, FRHC, ASTS",
-     "date": "Dec 17, 2026",
-     "publisher": "BNK Invest",
-     "url": "https://www.nasdaq.com/articles/noteworthy-thursday-option-activity-cps-frhc-asts"
-    },
-    {
-     "title": "Warren Buffett Said to Be Greedy When Others Are Fearful. Is Nvidia the Ultimate Test?",
-     "date": "Dec 17, 2026",
-     "publisher": "The Motley Fool",
-     "url": "https://www.nasdaq.com/articles/warren-buffett-said-be-greedy-when-others-are-fearful-nvidia-ultimate-test"
-    }
-   ],
+   "news": [],
+   "official_industry": "Motor vehicle parts & accessories",
    "price": 1.085,
    "case": {
     "for": [
@@ -1451,7 +1436,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Annexon Biosciences (Nasdaq: ANNX) is advancing the next generation platform of targeted immunotherapies for nearly 10 million people worldwide living with serious neuroinflammatory diseases. Annexon's mission is to deliver game-changing therapies to patients so that they can live their best lives.",
    "website": "https://www.annexonbio.com",
-   "cap": 327160233.0,
+   "cap": 329067872.0,
    "high52": 7.18,
    "low52": 1.3,
    "analysts": {
@@ -1490,6 +1475,7 @@
      "url": "https://www.nasdaq.com/articles/annexon-announces-vonaprument-phase-3-archer-ii-trial-geographic-atrophy-continues-month"
     }
    ],
+   "official_industry": "Pharmaceutical preparations",
    "price": 1.535,
    "case": {
     "for": [
@@ -1509,7 +1495,7 @@
    "industry": "Electrical Products",
    "about": "With 60 years of experience across industries and a vast network of over 120 sites worldwide, Jabil combines global reach with local expertise to deliver both scalable and customized solutions.",
    "website": "https://www.jabil.com",
-   "cap": 31855895082.0,
+   "cap": 31891306487.0,
    "high52": 428.9322,
    "low52": 206.76,
    "analysts": {
@@ -1535,18 +1521,19 @@
      "url": "https://www.nasdaq.com/articles/ai-ambition-earnings-acceleration-wall-street-underpricing-jabil"
     },
     {
-     "title": "Stocks Finish Sharply Higher as AI Sentiment Improves",
-     "date": "Dec 17, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-finish-sharply-higher-ai-sentiment-improves"
-    },
-    {
      "title": "3 Things Investors Should Know About Jabil's Q1",
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
      "url": "https://www.nasdaq.com/articles/3-things-investors-should-know-about-jabils-q1"
+    },
+    {
+     "title": "Jabil Raises AI Revenue Outlook to $27.6 Billion: Can Capacity Keep Up?",
+     "date": "Dec 17, 2026",
+     "publisher": "Zacks",
+     "url": "https://www.nasdaq.com/articles/jabil-raises-ai-revenue-outlook-276-billion-can-capacity-keep"
     }
    ],
+   "official_industry": "Printed circuit boards",
    "price": 287.42,
    "case": {
     "for": [
@@ -1564,7 +1551,7 @@
    "industry": "Semiconductors",
    "about": "Micron Technology, Inc. is a global leader in semiconductor memory and storage, powering AI and compute-intensive applications from cloud to edge.",
    "website": "https://www.micron.com",
-   "cap": 958792700520.0,
+   "cap": 959783855858.0,
    "high52": 1255.0,
    "low52": 221.69,
    "analysts": {
@@ -1584,24 +1571,25 @@
    },
    "news": [
     {
-     "title": "Stocks Finish Sharply Higher as AI Sentiment Improves",
+     "title": "Micron Plans $25 Bln Investment To Build First US High-bandwidth Memory Products Site In Marcy, NY",
      "date": "Dec 17, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-finish-sharply-higher-ai-sentiment-improves"
+     "publisher": "RTTNews",
+     "url": "https://www.nasdaq.com/articles/micron-plans-25-bln-investment-build-first-us-high-bandwidth-memory-products-site-marcy-ny"
     },
     {
-     "title": "Here Are My Top 10 Stocks to Buy Before 2027 Arrives",
+     "title": "Micron's Wild Ride Tests the Case for Buying High",
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
-     "url": "https://www.nasdaq.com/articles/here-are-my-top-10-stocks-buy-2027-arrives"
+     "url": "https://www.nasdaq.com/articles/microns-wild-ride-tests-case-buying-high"
     },
     {
-     "title": "Stock Market Midday, Dec. 17: Markets Rally as Tech Megacaps Rebound on Chip Optimism",
+     "title": "Micron Just Opened Its Buyback Window. Should You Buy the Stock Before 2027?",
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
-     "url": "https://www.nasdaq.com/articles/stock-market-midday-dec-17-markets-rally-tech-megacaps-rebound-chip-optimism"
+     "url": "https://www.nasdaq.com/articles/micron-just-opened-its-buyback-window-should-you-buy-stock-2027"
     }
    ],
+   "official_industry": "Semiconductors & related devices",
    "price": 801.79,
    "case": {
     "for": [
@@ -1621,7 +1609,7 @@
    "industry": "Computer Software: Programming, Data Processing",
    "about": "Alphabet Inc offers various products and platforms in the United States, Europe, the Middle East, Africa, the Asia-Pacific, Canada, and Latin America. It operates through Google Services, Google Cloud, and Other Bets segments.",
    "website": "https://www.abc.xyz",
-   "cap": 3449203410600.0,
+   "cap": 3442996170000.0,
    "high52": 408.61,
    "low52": 259.0,
    "analysts": {
@@ -1641,24 +1629,25 @@
    },
    "news": [
     {
-     "title": "Stocks Rally on Strength in Chipmakers",
-     "date": "Dec 17, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-rally-strength-chipmakers"
-    },
-    {
-     "title": "Stocks Surge as AI Optimism Lifts Chipmakers",
-     "date": "Dec 17, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-surge-ai-optimism-lifts-chipmakers"
-    },
-    {
-     "title": "Here Are My Top 10 Stocks to Buy Before 2027 Arrives",
+     "title": "Here's Why Alphabet Shares Moved Higher Today",
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
-     "url": "https://www.nasdaq.com/articles/here-are-my-top-10-stocks-buy-2027-arrives"
+     "url": "https://www.nasdaq.com/articles/heres-why-alphabet-shares-moved-higher-today"
+    },
+    {
+     "title": "Alphabet Just Unleashed New Gemini Minis -- Here's What It Means for Its Enterprise AI Push",
+     "date": "Dec 17, 2026",
+     "publisher": "The Motley Fool",
+     "url": "https://www.nasdaq.com/articles/alphabet-just-unleashed-new-gemini-minis-heres-what-it-means-its-enterprise-ai-push"
+    },
+    {
+     "title": "Alphabet Stock Is Down 30% From Its High. Here's What I'm Doing Before 2027.",
+     "date": "Dec 17, 2026",
+     "publisher": "The Motley Fool",
+     "url": "https://www.nasdaq.com/articles/alphabet-stock-down-30-its-high-heres-what-im-doing-2027"
     }
    ],
+   "official_industry": "Services-computer programming, data processing, etc.",
    "price": 266.0,
    "case": {
     "for": [
@@ -1676,7 +1665,7 @@
    "industry": "Telecommunications Equipment",
    "about": "AST SpaceMobile is building the first and only global cellular broadband network in space to operate directly with standard, unmodified mobile devices based on our extensive IP and patent portfolio, and designed for both commercial and government applications.",
    "website": "https://www.ast-science.com",
-   "cap": 10254701527.0,
+   "cap": 10234700159.0,
    "high52": 133.8599,
    "low52": 21.7418,
    "analysts": {
@@ -1715,6 +1704,7 @@
      "url": "https://www.nasdaq.com/articles/ast-spacemobile-vs-rocket-lab-which-space-stock-better-buy-2027"
     }
    ],
+   "official_industry": "Communications services, nec",
    "price": 23.02,
    "case": {
     "for": [
@@ -1735,7 +1725,7 @@
    "industry": "Computer Software: Prepackaged Software",
    "about": "Anthropic is a frontier AI company whose mission is to steer the trajectory of AI to advance human progress. Anthropic is a public benefit corporation-a for-profit committed to operating in service of social and public good-and controlled by a Long Term Benefit Trust, a group of independent experts in AI safety, national security, public policy, and social enterprise.",
    "website": "https://www.anthropic.com/",
-   "cap": 1836869294250.0,
+   "cap": 1837663794751.0,
    "high52": 134.57,
    "low52": 73.85,
    "financials": {
@@ -1747,24 +1737,25 @@
    },
    "news": [
     {
-     "title": "Stocks Rally on Strength in Chipmakers",
-     "date": "Dec 17, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-rally-strength-chipmakers"
-    },
-    {
-     "title": "Stocks Finish Sharply Higher as AI Sentiment Improves",
-     "date": "Dec 17, 2026",
-     "publisher": "Barchart",
-     "url": "https://www.nasdaq.com/articles/stocks-finish-sharply-higher-ai-sentiment-improves"
-    },
-    {
-     "title": "Here Are My Top 10 Stocks to Buy Before 2027 Arrives",
+     "title": "Where Will Anthropic Stock Be in 3 Years?",
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
-     "url": "https://www.nasdaq.com/articles/here-are-my-top-10-stocks-buy-2027-arrives"
+     "url": "https://www.nasdaq.com/articles/where-will-anthropic-stock-be-3-years"
+    },
+    {
+     "title": "Which AI Stock Has the Most Upside in 2027: Anthropic vs. SpaceX",
+     "date": "Dec 17, 2026",
+     "publisher": "The Motley Fool",
+     "url": "https://www.nasdaq.com/articles/which-ai-stock-has-most-upside-2027-anthropic-vs-spacex"
+    },
+    {
+     "title": "Anthropic Joins the Nasdaq-100 Before the End of the Year. History Says This Is What Happens Next.",
+     "date": "Dec 17, 2026",
+     "publisher": "The Motley Fool",
+     "url": "https://www.nasdaq.com/articles/anthropic-joins-nasdaq-100-end-year-history-says-what-happens-next"
     }
    ],
+   "official_industry": "Services-prepackaged software",
    "case": {
     "for": [],
     "against": []
