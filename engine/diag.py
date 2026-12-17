@@ -1,26 +1,40 @@
-"""Feed check, run on GitHub: which free sources answer from Actions runners."""
-import sys, os
+"""Feed check, run on GitHub: sample each free source so parsers match real formats."""
+import sys, os, io, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import urllib.request
 from fetch import UA
 
+def get(u, n=700):
+    req = urllib.request.Request(u, headers={**UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return r.status, r.read()
+
 URLS = [
-    "https://cdn.cboe.com/api/global/delayed_quotes/charts/intraday/VT.json",
-    "https://cdn.cboe.com/api/global/delayed_quotes/quotes/VT.json",
-    "https://cdn.cboe.com/api/global/delayed_quotes/quotes/_VT.json",
-    "https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/VT.json",
-    "https://api.nasdaq.com/api/quote/VT/info?assetclass=etf",
-    "https://api.nasdaq.com/api/quote/GOOGL/info?assetclass=stocks",
-    "https://stooq.com/q/l/?s=vt.us,googl.us,asts.us,vall.uk&f=sd2t2ohlcp&h&e=csv",
-    "https://stooq.com/q/d/l/?s=vt.us&i=d",
-    "https://query2.finance.yahoo.com/v8/finance/chart/VT?interval=5m&range=1d",
-    "https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD",
+    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS",
+    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2",
+    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=T10Y2Y",
+    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS",
+    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXUSUK",
+    "https://api.nasdaq.com/api/calendar/earnings?date=2027-01-27",
+    "https://api.nasdaq.com/api/ipo/calendar?date=2026-12",
+    "https://api.nasdaq.com/api/calendar/economicevents?date=2026-12-18",
+    "https://api.nasdaq.com/api/calendar/dividends?date=2026-12-18",
+    "https://api.nasdaq.com/api/news/topic/articlebysymbol?q=GOOGL|stocks&offset=0&limit=3",
 ]
 for u in URLS:
     try:
-        req = urllib.request.Request(u, headers={**UA, "Accept": "*/*"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            body = r.read()[:400].decode("utf-8", "replace").replace("\n", " | ")
-            print("OK ", r.status, u, "\n    ", body, flush=True)
+        s, b = get(u)
+        t = b.decode("utf-8", "replace")
+        lines = t.splitlines()
+        if u.startswith("https://fred"):
+            print("OK ", s, u, "rows", len(lines), "first", lines[1:3], "last", lines[-2:], flush=True)
+        else:
+            print("OK ", s, u, "\n    ", t[:1500].replace("\n", " "), flush=True)
     except Exception as e:
-        print("ERR", u, str(e)[:100], flush=True)
+        print("ERR", u, str(e)[:120], flush=True)
+try:
+    s, b = get("https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip")
+    z = zipfile.ZipFile(io.BytesIO(b)); t = z.read(z.namelist()[0]).decode("latin1").splitlines()
+    print("OK french daily", len(t), t[3:6], t[-3:], flush=True)
+except Exception as e:
+    print("ERR french", str(e)[:120], flush=True)
