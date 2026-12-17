@@ -10,13 +10,13 @@ def get(u, n=700):
         return r.status, r.read()
 
 URLS = [
-    "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25&offset=0&download=true",
-    "https://www.rttnews.com/corpinfo/fdacalendar.aspx",
-    "https://www.benzinga.com/fda-calendar/pdufa",
-    "https://biopharmawatch.com/fda-calendar",
-    "https://api.nasdaq.com/api/quote/ASTS/short-interest?assetClass=stocks",
-    "https://api.nasdaq.com/api/marketmovers?assetclass=stocks",
-    "https://efts.sec.gov/LATEST/search-index?q=%22PDUFA%20target%20action%20date%22&forms=8-K,10-Q&dateRange=custom&startdt=2026-11-01&enddt=2026-12-17",
+    "https://api.nasdaq.com/api/company/JBL/company-profile",
+    "https://api.nasdaq.com/api/quote/JBL/summary?assetclass=stocks",
+    "https://api.nasdaq.com/api/analyst/JBL/targetprice",
+    "https://api.nasdaq.com/api/company/JBL/financials?frequency=1",
+    "https://api.nasdaq.com/api/analyst/JBL/earnings-date",
+    "https://api.nasdaq.com/api/company/MLYS/company-profile",
+    "https://api.nasdaq.com/api/quote/MLYS/info?assetclass=stocks",
 ]
 for u in URLS:
     try:
