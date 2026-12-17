@@ -71,7 +71,7 @@ function value(p:Pos,live:any,today:any){
  if(c&&fx)return {v:p.units*c/fx,chg:null,src:'Last close'}
  const now=vtGbp(live,today)
  if(p.role==='core'&&p.manual!=null&&p.ref&&now)return {v:Number(p.manual)*now/p.ref,chg:null,src:'Estimated'}
- return {v:Number(p.manual??0),chg:null,src:'As entered'}
+ return p.manual!=null?{v:Number(p.manual),chg:null,src:'As entered'}:{v:0,chg:null,src:'Needs a value: tap Edit holdings'}
 }
 function stamp(h:Holdings,live:any,today:any){const now=vtGbp(live,today);if(!now||!h.positions.some(p=>p.manual!=null&&!p.ref))return h;return {...h,positions:h.positions.map(p=>p.manual!=null&&!p.ref?{...p,ref:now}:p)}}
 function portfolio(h:Holdings,live:any,today:any){
@@ -475,7 +475,7 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
     {safe(p.trial.source)&&<a href={p.trial.source} target="_blank" rel="noreferrer" style={{display:'inline-block',marginTop:8,fontSize:13,color:C.blue}}>Source: the company's SEC filing</a>}
     <div style={{fontSize:12,color:C.sub,marginTop:6}}>Companies describe their own results in the best light. Independent reviews may differ.</div>
    </div></>}
-   {p&&!p.ai&&x.explain&&['rocket','washout','fda','ipo'].includes(x.explain)&&<div style={{...card,marginTop:12,fontSize:13,color:C.sub,lineHeight:1.45}}>The written pitch appears after the next evening run.</div>}
+   {p&&!p.ai&&x.explain&&['rocket','washout','fda','ipo'].includes(x.explain)&&<div style={{...card,marginTop:12,fontSize:13,color:C.sub,lineHeight:1.45}}>No written pitch yet: the AI write-up isn't switched on. The case for and against below comes straight from the numbers.</div>}
    {ex&&<>{head(`About: ${ex[0].toLowerCase()}`)}<div style={card}>
     <div style={{fontSize:14.5,lineHeight:1.5}}>{ex[1]}</div>
     <div style={{fontSize:14,lineHeight:1.5,color:C.sub,marginTop:8}}>{ex[2]}</div>
