@@ -1,0 +1,161 @@
+"""Nightly run: prices -> call -> words -> record -> paper trial -> publish.
+
+Usage
+  python3 nightly.py --site                 # fetch closes from the Site, publish to /api/today
+  python3 nightly.py --live prices.json     # use a local {symbol: rows} file, no publish
+  python3 nightly.py --replay 15            # offline: replay the pack's last 15 sessions
+
+Environment for --site: SB_SITE_ORIGIN (https://...), SB_SITE_TOKEN (owner token,
+never printed or logged). Optional ANTHROPIC_API_KEY for the writer.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from data import Panel
+import paper
+import record
+from today import build
+
+STATE = os.path.join(HERE, "state")
+
+
+# ---------- Site access (same headers and limits as scripts/daily.py) ----------
+def site_call(path, body=None):
+    origin, token = os.environ["SB_SITE_ORIGIN"].rstrip("/"), os.environ["SB_SITE_TOKEN"]
+    if any(c in token for c in "\r\n") or not origin.startswith("https://"):
+        raise SystemExit("bad SB_SITE_TOKEN or SB_SITE_ORIGIN")
+    args = ["curl", "--silent", "--show-error", "--max-time", "50", "--fail", "--header", "@-", origin + path]
+    if body is not None:
+        args += ["--header", "Content-Type: application/json", "--data-binary", "@-body"]
+    stdin = ("OAI-Sites-Authorization: Bearer " + token + "\n").encode()
+    for attempt in range(2):
+        if body is not None:
+            # headers via stdin, body via a temporary file so the token never hits argv
+            tmp = os.path.join(STATE, ".body.json")
+            json.dump(body, open(tmp, "w"))
+            args[-1] = "@" + tmp
+        try:
+            p = subprocess.run(args, input=stdin, capture_output=True)
+        finally:
+            if body is not None and os.path.exists(tmp):
+                os.remove(tmp)
+        if not p.returncode:
+            return json.loads(p.stdout)
+        if "503" not in p.stderr.decode() or attempt:
+            raise RuntimeError(p.stderr.decode()[:120])
+        time.sleep(2)
+
+
+def fetch_site():
+    m = site_call("/api/brief?manifest=1")
+    symbols = m["symbols"]
+    rows = {}
+    for n in range(0, len(symbols), 6):
+        batch = symbols[n:n + 6]
+        try:
+            got = site_call("/api/quotes?s=" + ",".join(batch))
+            rows.update({s: v["rows"] for s, v in got.items()})
+        except Exception as e:
+            print("batch unavailable", batch[0], str(e)[:60], flush=True)
+    print("fetched", len(rows), "of", len(symbols), "for", m["day"], flush=True)
+    return rows, m["day"]
+
+
+# ---------- one night ----------
+def run_night(P, t, holdings, paper_path, record_path, publish=False, force_grey=False):
+    from today import data_check
+    ok = data_check(P, t)["ok"] and not force_grey
+    st = paper.load(paper_path)
+    st, event = paper.step(P, t, st, data_ok=ok)
+    out = build(P, t, holdings, paper_event=event, paper_summary=paper.summary(st))
+    if force_grey and out["call"] != "grey":
+        out.update(call="grey", headline="Couldn't check today.", opportunity=None,
+                   summary="Today's closing prices weren't available yet, so nothing is judged today.")
+    entry = {"day": out["as_of_close"], "call": out["call"], "market": {k: v for k, v in out["market"].items() if k != "spark_gbp"},
+             "opportunity": out["opportunity"], "paper": out["paper_trial"],
+             "plan": {k: out["plan"][k] for k in ("total_gbp", "core_weight", "status", "new_ideas_paused")} if out["plan"] else None,
+             "items": [{"headline": i["headline"], "by": i["by"]} for i in out["happening"]],
+             "data_ok": out["data_check"]["ok"],
+             "inputs": record.inputs_hash(P, t, P.universe()[:600] + ["VT"])}
+    out["record_hash"] = record.preview(record_path, entry)  # anchors the record to what was shown
+    if publish:  # publish first: a failed publish leaves the record untouched for a clean rerun
+        saved = site_call("/api/today", out)
+        assert saved.get("as_of_close") == out["as_of_close"], "publish not confirmed"
+        print("published", saved["as_of_close"], saved["call"])
+    rec = record.append(record_path, entry)
+    if rec is None:
+        print("already recorded", entry["day"], "- record unchanged")
+    json.dump(st, open(paper_path, "w"))
+    json.dump(out, open(os.path.join(STATE, "today.json"), "w"), indent=1)
+    return out
+
+
+def main():
+    global STATE
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--site", action="store_true")
+    g.add_argument("--fetch", action="store_true", help="fetch closes directly from free feeds (GitHub Actions)")
+    g.add_argument("--live")
+    g.add_argument("--replay", type=int)
+    ap.add_argument("--holdings", default=os.path.join(HERE, "holdings.json"))
+    ap.add_argument("--state", default=STATE)
+    ap.add_argument("--paper-start", help="override the frozen paper start (replay tests only)")
+    a = ap.parse_args()
+    STATE = a.state
+    os.makedirs(STATE, exist_ok=True)
+    holdings = json.load(open(a.holdings)) if os.path.exists(a.holdings) else None
+    paper_path, record_path = os.path.join(STATE, "paper_a.json"), os.path.join(STATE, "record.jsonl")
+    if a.paper_start:
+        if not a.replay:
+            raise SystemExit("--paper-start is for replay tests only")
+        paper.FROZEN["start"] = a.paper_start
+    if a.site:
+        rows, day = fetch_site()
+        P = Panel(live=rows, history=False)
+        stale = P.dates[-1] != day
+        if stale:
+            print("benchmark close", P.dates[-1], "is not the expected session", day, "- publishing grey")
+        out = run_night(P, len(P.dates) - 1, holdings, paper_path, record_path, publish=True, force_grey=stale)
+    elif a.fetch:
+        import fetch
+        from data import Panel as _P
+        syms = ["VT", "GBPUSD=X"] + sorted(json.load(open(os.path.join(HERE, "ref", "listings.json"))))
+        rows, src, missing = fetch.history(syms)
+        print("fetched", len(rows), "of", len(syms), "missing", missing[:20], flush=True)
+        if "VT" not in rows or "GBPUSD=X" not in rows:
+            raise SystemExit("benchmark or FX unavailable - nothing published, previous call stays")
+        P = _P(live=rows, history=False)
+        last = record.read(record_path)
+        if last and last[-1]["day"] >= P.dates[-1] and not os.environ.get("SB_FORCE"):
+            print("no new session since", last[-1]["day"], "- nothing to do")
+            return
+        out = run_night(P, len(P.dates) - 1, None, paper_path, record_path)
+        hist = [{"day": r["day"], "call": r["call"]} for r in record.read(record_path)][-90:]
+        json.dump(hist, open(os.path.join(STATE, "history.json"), "w"))
+    elif a.live:
+        P = Panel(live=json.load(open(a.live)), history=False)
+        out = run_night(P, len(P.dates) - 1, holdings, paper_path, record_path)
+    else:
+        P = Panel()
+        days = []
+        for t in range(len(P.dates) - a.replay, len(P.dates)):
+            Q = P.truncate(t)
+            o = run_night(Q, t, holdings, paper_path, record_path)
+            days.append(o)
+            print(o["as_of_close"], o["call"].ljust(5), o["headline"], "|", " / ".join(i["headline"] for i in o["happening"]))
+        json.dump(days, open(os.path.join(STATE, "replay.json"), "w"))
+        out = days[-1]
+    ok, bad = record.verify(record_path)
+    print("record chain", "intact" if ok else f"BROKEN at row {bad}")
+
+
+if __name__ == "__main__":
+    main()

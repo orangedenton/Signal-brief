@@ -1,0 +1,45 @@
+# The evening call: runs after the US close (21:00 UK), Monday to Friday.
+# 22:40 UTC = 22:40 in winter, 23:40 in summer (UK time).
+name: nightly
+on:
+  schedule:
+    - cron: "40 22 * * 1-5"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: signal-brief
+  cancel-in-progress: false
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Make the call
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python engine/nightly.py --fetch
+      - name: Save the record
+        run: |
+          git config user.name "signal-brief-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/state
+          git commit -m "Call for $(date -u +%F)" || echo "nothing new"
+          git push
+      - name: Live quotes
+        env: {WATCH: "${{ vars.WATCH }}"}
+        run: python engine/live.py site
+      - run: python engine/build_site.py site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - id: deploy
+        uses: actions/deploy-pages@v4

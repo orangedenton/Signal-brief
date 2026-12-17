@@ -1,0 +1,4 @@
+site/
+__pycache__/
+engine/holdings.json
+node_modules/
