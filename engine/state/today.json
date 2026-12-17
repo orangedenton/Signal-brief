@@ -1,6 +1,6 @@
 {
  "as_of_close": "2026-12-16",
- "generated_utc": "2026-12-17T19:55:53+00:00",
+ "generated_utc": "2026-12-17T19:59:28+00:00",
  "call": "rust",
  "headline": "Hold steady.",
  "summary": "Global shares are 10.6% below their recent high. Falls like this are part of investing.",
@@ -1097,18 +1097,6 @@
     "risk": "All or nothing. Small drug companies can double on approval or halve on rejection, and often rise before the date then fall after it."
    },
    {
-    "kind": "fda",
-    "symbol": "COGT",
-    "name": "Cogent Biosciences Inc.",
-    "price": 26.055,
-    "cap": 4533425447.0,
-    "date": "2026-12-30",
-    "source": "https://www.sec.gov/Archives/edgar/data/1622229/000119312526449926/cogt-ex99_1.htm",
-    "headline": "Cogent Biosciences Inc.: FDA decision due Wed 30 Dec.",
-    "detail": "A $4.5bn company; the date is in its own SEC filing of 2026-11-05.",
-    "risk": "All or nothing. Small drug companies can double on approval or halve on rejection, and often rise before the date then fall after it."
-   },
-   {
     "kind": "rocket",
     "symbol": "FRVO",
     "name": "Fervo Energy Company",
@@ -1127,6 +1115,16 @@
     "headline": "AEye Inc. jumped 85% today.",
     "detail": "A $51m company with $216m of shares traded today, about 404 times its usual trading.",
     "risk": "Shares that jump like this lose money on average afterwards. A bet on the run continuing."
+   },
+   {
+    "kind": "washout",
+    "symbol": "ANNX",
+    "name": "Annexon Inc.",
+    "price": 1.535,
+    "cap": 292822715.0,
+    "headline": "Annexon Inc. fell 45% today.",
+    "detail": "A $293m company with $65m traded in the sell-off.",
+    "risk": "A bet on a bounce. Some recover part of the fall within weeks; many keep falling."
    }
   ],
   "odds": {
@@ -1137,7 +1135,6 @@
    "FRVO": 16.565,
    "LIDR": 1.085,
    "ANNX": 1.535,
-   "ANT": 131.475,
    "MLYS": 12.89,
    "PRAX": 355.5,
    "COGT": 26.055
@@ -1171,17 +1168,6 @@
     "opened": "2026-12-16",
     "entry": 1.535,
     "last": 1.535,
-    "best": 0.0,
-    "closed": null,
-    "result": null,
-    "how": null
-   },
-   {
-    "symbol": "ANT",
-    "kind": "ipo",
-    "opened": "2026-12-16",
-    "entry": 131.475,
-    "last": 131.475,
     "best": 0.0,
     "closed": null,
     "result": null,
