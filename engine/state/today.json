@@ -1,16 +1,16 @@
 {
  "as_of_close": "2026-12-16",
- "generated_utc": "2026-12-17T18:14:00+00:00",
- "call": "grey",
- "headline": "Couldn't check today.",
- "summary": "Some prices were missing or late, so nothing is judged today.",
+ "generated_utc": "2026-12-17T18:16:54+00:00",
+ "call": "rust",
+ "headline": "Hold steady.",
+ "summary": "Global shares are 10.6% below their recent high. Falls like this are part of investing.",
  "market": {
-  "state": null,
+  "state": "stressed",
   "fall_from_high": 0.1061,
   "return_5d": -0.0423,
   "swing_percentile": 0.924,
   "above_200d": false,
-  "breadth": 0.269,
+  "breadth": 0.279,
   "severity_percentile": 0.982,
   "spark_gbp": [
    118.8174,
@@ -265,6 +265,17 @@
   "FISV": 47.12,
   "FITB": 45.03,
   "FIX": 1152.99,
+  "FLEX": 81.51,
+  "FOXA": 69.06,
+  "FRT": 107.76,
+  "FSLR": 140.54,
+  "FTNT": 174.13,
+  "FTV": 62.76,
+  "GD": 358.98,
+  "GDDY": 101.61,
+  "GE": 320.2,
+  "GEHC": 77.18,
+  "GEN": 30.37,
   "GEV": 767.07,
   "GILD": 155.24,
   "GIS": 30.29,
@@ -469,6 +480,99 @@
   "SMCI": 23.04,
   "SN": 242.65,
   "SNA": 335.16,
+  "SNDK": 92.01,
+  "SNPS": 451.12,
+  "SO": 90.74,
+  "SOLV": 86.86,
+  "SPG": 218.79,
+  "SPGI": 448.22,
+  "SRE": 77.38,
+  "STE": 249.87,
+  "STLD": 209.19,
+  "STT": 150.67,
+  "STX": 567.56,
+  "STZ": 137.92,
+  "SW": 37.46,
+  "SWK": 96.64,
+  "SWKS": 78.92,
+  "SYF": 60.06,
+  "SYK": 291.2,
+  "SYY": 75.67,
+  "T": 22.43,
+  "TDG": 1236.03,
+  "TDY": 644.15,
+  "TEL": 204.17,
+  "TER": 237.69,
+  "TFC": 40.81,
+  "TGT": 162.37,
+  "TJX": 139.82,
+  "TKO": 221.29,
+  "TMO": 698.45,
+  "TMUS": 154.07,
+  "TPL": 260.48,
+  "TPR": 119.02,
+  "TRGP": 290.5,
+  "TRMB": 55.48,
+  "TROW": 92.1,
+  "TRV": 371.97,
+  "TSCO": 34.55,
+  "TSLA": 363.56,
+  "TSN": 63.33,
+  "TT": 389.86,
+  "TTWO": 201.58,
+  "TWLO": 179.11,
+  "TXN": 273.26,
+  "TXT": 76.49,
+  "TYL": 402.98,
+  "UAL": 104.75,
+  "UBER": 58.3,
+  "UDR": 37.06,
+  "UHS": 182.75,
+  "ULTA": 618.48,
+  "UNH": 338.88,
+  "UNP": 275.75,
+  "UPS": 107.69,
+  "URI": 1035.36,
+  "USB": 50.74,
+  "V": 418.96,
+  "VEEV": 266.35,
+  "VICI": 23.28,
+  "VLO": 333.48,
+  "VLTO": 114.6,
+  "VMC": 278.46,
+  "VMRK": 66.01,
+  "VRSK": 206.86,
+  "VRSN": 327.73,
+  "VRT": 181.13,
+  "VRTX": 516.94,
+  "VST": 130.27,
+  "VTR": 88.31,
+  "VTRS": 19.29,
+  "VZ": 47.83,
+  "WAB": 277.84,
+  "WAT": 480.32,
+  "WDAY": 160.31,
+  "WDC": 347.8,
+  "WEC": 112.98,
+  "WELL": 253.16,
+  "WFC": 74.24,
+  "WM": 234.32,
+  "WMB": 68.8,
+  "WMT": 119.43,
+  "WRB": 71.65,
+  "WSM": 182.3,
+  "WST": 381.56,
+  "WTW": 342.0,
+  "WY": 19.28,
+  "WYNN": 79.41,
+  "XEL": 76.7,
+  "XOM": 146.9,
+  "XYL": 90.79,
+  "XYZ": 72.76,
+  "YUM": 164.99,
+  "ZBH": 104.15,
+  "ZBRA": 310.65,
+  "ZTS": 76.37,
   "VT": 144.14
  },
  "gbpusd": 1.276,
@@ -479,6 +583,19 @@
   "quarters": 0
  },
  "happening": [
+  {
+   "headline": "Global shares down 10.6% from high",
+   "detail": "Broad selling, not about your picks.",
+   "action": "No action",
+   "for_you": "Keep your plan. Selling in a fall usually locks in losses.",
+   "by": "template",
+   "facts": {
+    "kind": "market",
+    "sym": "VT",
+    "name": "Global shares",
+    "fall_from_high": 0.10605308856363194
+   }
+  },
   {
    "headline": "Jabil rose 21.0%",
    "detail": "Much bigger than its usual day.",
@@ -497,11 +614,462 @@
  ],
  "plan": null,
  "data_check": {
-  "ok": false,
-  "coverage": 0.7847,
+  "ok": true,
+  "coverage": 0.994,
   "index_present": true,
   "fx_present": true,
   "unexplained_jumps": []
  },
+ "radar": [
+  {
+   "key": "trend",
+   "name": "Trend",
+   "state": "watch",
+   "headline": "Global shares slipped below their long-run trend.",
+   "detail": "Prices are under their 200-day average.",
+   "for_you": "Often just a pause. Keep your plan; no need to sell.",
+   "action": "No action",
+   "base_rate": null
+  },
+  {
+   "key": "fear",
+   "name": "Fear",
+   "state": "watch",
+   "headline": "Investors are getting nervous.",
+   "detail": "The volatility index (VIX) is above its usual range.",
+   "for_you": "Expect bigger daily swings. Nothing to do.",
+   "action": "No action",
+   "base_rate": null
+  },
+  {
+   "key": "credit",
+   "name": "Credit",
+   "state": "calm",
+   "headline": "Borrowing stress is low.",
+   "detail": "Riskier companies pay normal extra interest.",
+   "for_you": "Nothing to do.",
+   "action": "No action",
+   "base_rate": null
+  },
+  {
+   "key": "curve",
+   "name": "Rates",
+   "state": "calm",
+   "headline": "Interest rates look normal.",
+   "detail": "Long-term rates are above short-term rates.",
+   "for_you": "Nothing to do.",
+   "action": "No action",
+   "base_rate": null
+  },
+  {
+   "key": "fx",
+   "name": "Pound",
+   "state": "watch",
+   "headline": "The pound fell 5% against the dollar in three months.",
+   "detail": "It changed noticeably over three months.",
+   "for_you": "Your US shares are worth more in \u00a3 for that reason alone.",
+   "action": "No action",
+   "base_rate": null
+  },
+  {
+   "key": "breadth",
+   "name": "Breadth",
+   "state": "stress",
+   "headline": "Most shares are falling.",
+   "detail": "Fewer than 3 in 10 large US companies are in an uptrend.",
+   "for_you": "A broad sell-off, not about your picks. Keep your plan.",
+   "action": "No action",
+   "base_rate": null
+  }
+ ],
+ "shift": null,
+ "ahead": [
+  {
+   "kind": "economy",
+   "date": "2026-12-17",
+   "symbols": [],
+   "headline": "UK inflation figures Thursday.",
+   "detail": "Shows how fast prices are rising.",
+   "for_you": "Higher-than-expected inflation can keep interest rates high, which tends to weigh on shares.",
+   "action": "Be aware"
+  },
+  {
+   "kind": "economy",
+   "date": "2026-12-17",
+   "symbols": [],
+   "headline": "UK interest-rate decision Thursday.",
+   "detail": "The Bank of England sets UK borrowing costs.",
+   "for_you": "Moves the pound, and with it the \u00a3 value of your US shares.",
+   "action": "Be aware"
+  },
+  {
+   "kind": "economy",
+   "date": "2026-12-17",
+   "symbols": [],
+   "headline": "US interest-rate decision Thursday.",
+   "detail": "The Federal Reserve sets US borrowing costs.",
+   "for_you": "Rate changes move share prices and the pound. No action.",
+   "action": "Be aware"
+  },
+  {
+   "kind": "earnings",
+   "date": "2026-12-17",
+   "symbols": [
+    "MU"
+   ],
+   "headline": "Micron Technology reports results Thursday.",
+   "detail": "Results from the largest companies can move the whole market.",
+   "for_you": "Your core fund owns a slice of it. No action.",
+   "action": "Be aware"
+  }
+ ],
+ "recent": [],
+ "earnings_calendar": [
+  [
+   "MU",
+   "2026-12-17"
+  ],
+  [
+   "ACN",
+   "2026-12-17"
+  ],
+  [
+   "CTAS",
+   "2026-12-17"
+  ],
+  [
+   "NKE",
+   "2026-12-17"
+  ],
+  [
+   "GIS",
+   "2026-12-17"
+  ],
+  [
+   "FDS",
+   "2026-12-17"
+  ],
+  [
+   "KMX",
+   "2026-12-17"
+  ],
+  [
+   "BB",
+   "2026-12-17"
+  ],
+  [
+   "HUBG",
+   "2026-12-17"
+  ],
+  [
+   "AVO",
+   "2026-12-17"
+  ],
+  [
+   "SCHL",
+   "2026-12-17"
+  ],
+  [
+   "FCEL",
+   "2026-12-17"
+  ],
+  [
+   "QUIT",
+   "2026-12-17"
+  ],
+  [
+   "IA",
+   "2026-12-17"
+  ],
+  [
+   "ARQQ",
+   "2026-12-17"
+  ],
+  [
+   "FWDI",
+   "2026-12-17"
+  ],
+  [
+   "UXIN",
+   "2026-12-17"
+  ],
+  [
+   "ICG",
+   "2026-12-17"
+  ],
+  [
+   "OCC",
+   "2026-12-17"
+  ],
+  [
+   "BZAI",
+   "2026-12-17"
+  ],
+  [
+   "LFS",
+   "2026-12-17"
+  ],
+  [
+   "DTSS",
+   "2026-12-17"
+  ],
+  [
+   "SHPH",
+   "2026-12-17"
+  ],
+  [
+   "PRT",
+   "2026-12-17"
+  ],
+  [
+   "BLIN",
+   "2026-12-17"
+  ],
+  [
+   "MTR",
+   "2026-12-17"
+  ],
+  [
+   "ITP",
+   "2026-12-17"
+  ],
+  [
+   "CCL",
+   "2026-12-18"
+  ],
+  [
+   "DRI",
+   "2026-12-18"
+  ],
+  [
+   "WGO",
+   "2026-12-18"
+  ],
+  [
+   "AREC",
+   "2026-12-18"
+  ],
+  [
+   "OTLK",
+   "2026-12-18"
+  ],
+  [
+   "SIDU",
+   "2026-12-18"
+  ],
+  [
+   "HERE",
+   "2026-12-18"
+  ],
+  [
+   "CSPI",
+   "2026-12-18"
+  ],
+  [
+   "BDL",
+   "2026-12-18"
+  ],
+  [
+   "PVL",
+   "2026-12-18"
+  ],
+  [
+   "AAME",
+   "2026-12-18"
+  ],
+  [
+   "CELU",
+   "2026-12-18"
+  ],
+  [
+   "TKLF",
+   "2026-12-18"
+  ],
+  [
+   "SCLX",
+   "2026-12-18"
+  ],
+  [
+   "YCBD",
+   "2026-12-18"
+  ],
+  [
+   "SGRX",
+   "2026-12-18"
+  ],
+  [
+   "ENLV",
+   "2026-12-18"
+  ],
+  [
+   "HTT",
+   "2026-12-21"
+  ],
+  [
+   "AIV",
+   "2026-12-21"
+  ],
+  [
+   "LOT",
+   "2026-12-21"
+  ],
+  [
+   "GDEV",
+   "2026-12-21"
+  ],
+  [
+   "RFIL",
+   "2026-12-21"
+  ],
+  [
+   "CBAT",
+   "2026-12-21"
+  ],
+  [
+   "CURR",
+   "2026-12-21"
+  ],
+  [
+   "IHT",
+   "2026-12-21"
+  ],
+  [
+   "INHD",
+   "2026-12-21"
+  ],
+  [
+   "NCPL",
+   "2026-12-21"
+  ],
+  [
+   "GDC",
+   "2026-12-21"
+  ],
+  [
+   "IPST",
+   "2026-12-21"
+  ],
+  [
+   "OPTT",
+   "2026-12-21"
+  ],
+  [
+   "BHP",
+   "2026-12-22"
+  ],
+  [
+   "PAYX",
+   "2026-12-22"
+  ],
+  [
+   "KBH",
+   "2026-12-22"
+  ],
+  [
+   "DRVN",
+   "2026-12-22"
+  ],
+  [
+   "DRUG",
+   "2026-12-22"
+  ],
+  [
+   "LMNR",
+   "2026-12-22"
+  ],
+  [
+   "ZENA",
+   "2026-12-22"
+  ],
+  [
+   "DAVA",
+   "2026-12-22"
+  ],
+  [
+   "CTOR",
+   "2026-12-22"
+  ],
+  [
+   "AVXL",
+   "2026-12-22"
+  ],
+  [
+   "EVTL",
+   "2026-12-22"
+  ],
+  [
+   "YRD",
+   "2026-12-22"
+  ],
+  [
+   "GTIM",
+   "2026-12-22"
+  ],
+  [
+   "CTXR",
+   "2026-12-22"
+  ],
+  [
+   "SRXH",
+   "2026-12-22"
+  ],
+  [
+   "YYAI",
+   "2026-12-22"
+  ],
+  [
+   "TRIB",
+   "2026-12-22"
+  ],
+  [
+   "FRGT",
+   "2026-12-22"
+  ],
+  [
+   "NWCL",
+   "2026-12-23"
+  ],
+  [
+   "UCFI",
+   "2026-12-23"
+  ],
+  [
+   "CAAS",
+   "2026-12-23"
+  ],
+  [
+   "SJ",
+   "2026-12-23"
+  ],
+  [
+   "AACG",
+   "2026-12-23"
+  ],
+  [
+   "BRLS",
+   "2026-12-23"
+  ],
+  [
+   "OPHI",
+   "2026-12-23"
+  ],
+  [
+   "ALAR",
+   "2026-12-23"
+  ],
+  [
+   "EDVA",
+   "2026-12-23"
+  ],
+  [
+   "BRTX",
+   "2026-12-23"
+  ],
+  [
+   "AEXA",
+   "2026-12-23"
+  ]
+ ],
+ "context_errors": [],
  "record_hash": "6948af4ab407e0601f76274ba6a9da2f0f84b93dd930ace6769bf9f7d5aafab7"
 }
