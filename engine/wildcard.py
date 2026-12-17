@@ -137,7 +137,7 @@ def fda(day, scr, horizon=21):
             if 0 < ahead <= horizon and (sym not in found or when < found[sym]["when"]):
                 found[sym] = {"when": when, "doc": doc, "filed": src.get("file_date")}
     ideas = []
-    for sym, f in sorted(found.items(), key=lambda x: x[1]["when"])[:3]:
+    for sym, f in sorted(found.items(), key=lambda x: x[1]["when"])[:2]:
         r = scr[sym]
         ideas.append({"kind": "fda", "symbol": sym, "name": r["name"], "price": r["price"], "cap": r["cap"],
                       "date": f["when"].isoformat(), "source": f["doc"],
