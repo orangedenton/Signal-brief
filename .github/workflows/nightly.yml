@@ -32,6 +32,8 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SB_FORCE: ${{ inputs.force }}
+          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS' }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/nightly.py --fetch
       - name: Save the record
         run: |
@@ -41,7 +43,9 @@ jobs:
           git commit -m "Call for $(date -u +%F)" || echo "nothing new"
           git push
       - name: Live quotes
-        env: {WATCH: "${{ vars.WATCH }}"}
+        env:
+          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS' }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/live.py site
       - run: python engine/build_site.py site
       - uses: actions/configure-pages@v5
@@ -49,3 +53,9 @@ jobs:
         with: {path: site}
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Warn if tonight's update failed
+        if: failure()
+        env: {NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"}
+        run: |
+          [ -n "$NTFY_TOPIC" ] && curl -s -H "Title: Signal Brief didn't update tonight" -H "Tags: grey_question" \
+            -d "The app still shows the previous call. For you: nothing to do; it will retry tomorrow." "https://ntfy.sh/$NTFY_TOPIC" || true

@@ -111,7 +111,7 @@ export function BriefView({d,liveSlot=null,planSlot=null,radarSlot=null,aheadSlo
     const href=typeof i.facts?.url==='string'&&/^https:\/\/www\.sec\.gov\//.test(i.facts.url)?i.facts.url:null,Tag=href?'a':'div'
     return <Tag key={n} {...(href?{href,target:'_blank',rel:'noreferrer'}:{})} style={{display:'flex',alignItems:'center',gap:12,padding:'9px 0',borderTop:`1px solid ${C.line}`,textDecoration:'none',color:C.ink}}>
      <RowIcon item={i}/>
-     <div style={{flex:1,display:'flex',flexDirection:'column',gap:1}}><span style={{fontSize:14,fontWeight:600}}>{i.headline}</span><span style={{fontSize:12.5,color:C.quiet}}>{i.detail}</span>{i.for_you&&<span style={{fontSize:12.5,color:C.soft}}><b style={{fontWeight:600}}>For you:</b> {i.for_you}</span>}</div>
+     <div style={{flex:1,display:'flex',flexDirection:'column',gap:1}}><span style={{fontSize:14,fontWeight:600}}>{i.headline}</span><span style={{fontSize:12.5,color:C.quiet}}>{i.detail}</span>{i.why&&/^https:\/\/www\.nasdaq\.com\/articles\//.test(i.why.url)&&<a href={i.why.url} target="_blank" rel="noreferrer" style={{fontSize:12.5,color:C.soft,textDecoration:'underline'}}>Why: {i.why.title} ({i.why.publisher||'Nasdaq'})</a>}{i.for_you&&<span style={{fontSize:12.5,color:C.soft}}><b style={{fontWeight:600}}>For you:</b> {i.for_you}</span>}</div>
     </Tag>})}
   </section>}
 

@@ -94,18 +94,27 @@ def context(P, t, out):
         errs += ev["errors"]
     except Exception as e:
         errs.append(f"events: {str(e)[:80]}")
+    try:  # "why it moved": the day's top headline for big moves in your own shares
+        for item in out.get("happening", []):
+            f = item.get("facts", {})
+            if f.get("kind") == "move" and f.get("mine"):
+                n = sources.news(f["sym"], P.dates[t])
+                if n:
+                    item["why"] = n
+    except Exception as e:
+        errs.append(f"news: {str(e)[:80]}")
     out["context_errors"] = errs
     if errs:
         print("context errors:", errs, flush=True)
     return out
 
 
-def run_night(P, t, holdings, paper_path, record_path, publish=False, force_grey=False, enrich=False):
+def run_night(P, t, holdings, paper_path, record_path, publish=False, force_grey=False, enrich=False, watch=()):
     from today import data_check
     ok = data_check(P, t)["ok"] and not force_grey
     st = paper.load(paper_path)
     st, event = paper.step(P, t, st, data_ok=ok)
-    out = build(P, t, holdings, paper_event=event, paper_summary=paper.summary(st))
+    out = build(P, t, holdings, paper_event=event, paper_summary=paper.summary(st), watch=watch)
     if force_grey and out["call"] != "grey":
         out.update(call="grey", headline="Couldn't check today.", opportunity=None,
                    summary="Today's closing prices weren't available yet, so nothing is judged today.")
@@ -161,7 +170,8 @@ def main():
     elif a.fetch:
         import fetch
         from data import Panel as _P
-        syms = ["VT", "GBPUSD=X"] + sorted(json.load(open(os.path.join(HERE, "ref", "listings.json"))))
+        watch = [s.strip().upper() for s in os.environ.get("WATCH", "").split(",") if s.strip() and not s.strip().endswith(".L")]
+        syms = list(dict.fromkeys(["VT", "GBPUSD=X"] + sorted(json.load(open(os.path.join(HERE, "ref", "listings.json")))) + watch))
         rows, src, missing = fetch.history(syms)
         print("fetched", len(rows), "of", len(syms), "missing", missing[:20], flush=True)
         if "VT" not in rows or "GBPUSD=X" not in rows:
@@ -171,7 +181,10 @@ def main():
         if last and last[-1]["day"] >= P.dates[-1] and not os.environ.get("SB_FORCE"):
             print("no new session since", last[-1]["day"], "- nothing to do")
             return
-        out = run_night(P, len(P.dates) - 1, None, paper_path, record_path, enrich=True)
+        prev_row = (record.read(record_path) or [None])[-1]
+        out = run_night(P, len(P.dates) - 1, None, paper_path, record_path, enrich=True, watch=watch)
+        import alerts
+        alerts.nightly(out, prev_row, watch)
         hist = [{"day": r["day"], "call": r["call"]} for r in record.read(record_path)][-90:]
         json.dump(hist, open(os.path.join(STATE, "history.json"), "w"))
     elif a.live:

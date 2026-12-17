@@ -21,6 +21,8 @@ def main(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     json.dump(payload, open(os.path.join(out_dir, "live.json"), "w"))
     print("live quotes", sorted(q), "missing", sorted(set(syms) - set(q)))
+    import alerts
+    alerts.intraday(q, extra, os.path.join(HERE, "..", "alert_state", "sent.json"))
 
 
 if __name__ == "__main__":

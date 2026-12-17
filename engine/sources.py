@@ -92,3 +92,15 @@ def business_days(start, n):
             out.append(d.isoformat())
         d += timedelta(days=1)
     return out
+
+
+def news(symbol, day):
+    """The most recent headline mentioning `symbol` on `day` from Nasdaq's news feed:
+    {title, publisher, url} or None. Shown as context with its source, never as a reason to act."""
+    j = get_json(f"https://api.nasdaq.com/api/news/topic/articlebysymbol?q={symbol.lower()}|stocks&offset=0&limit=5")
+    want = date.fromisoformat(day).strftime("%b %d, %Y").replace(" 0", " ")
+    for r in ((j.get("data") or {}).get("rows")) or []:
+        if r.get("created", "").replace(" 0", " ") == want and r.get("url", "").startswith("/articles/"):
+            return {"title": r["title"].strip()[:140], "publisher": r.get("publisher", "")[:40],
+                    "url": "https://www.nasdaq.com" + r["url"]}
+    return None

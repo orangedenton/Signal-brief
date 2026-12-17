@@ -23,9 +23,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
+      - uses: actions/cache/restore@v4
+        with: {path: alert_state, key: "alerts-${{ github.run_id }}", restore-keys: "alerts-"}
       - name: Live quotes
-        env: {WATCH: "${{ vars.WATCH }}"}
+        env:
+          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS' }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/live.py site
+      - uses: actions/cache/save@v4
+        with: {path: alert_state, key: "alerts-${{ github.run_id }}"}
       - run: python engine/build_site.py site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

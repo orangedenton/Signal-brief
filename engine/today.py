@@ -20,7 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MIN_COVERAGE = 0.95
 MAX_JUMP = 0.40
 BIG_MOVE_SIGMA = 3.0
-OWN_MOVE_SIGMA = 1.5   # your holdings show up on smaller moves, but not on ordinary days
+OWN_MOVE_SIGMA = 1.5
+WATCH_NAMES = {"ASTS": ["AST SpaceMobile"], "GOOGL": ["Alphabet"]}   # your holdings show up on smaller moves, but not on ordinary days
 
 
 def data_check(P, t):
@@ -44,8 +45,8 @@ def data_check(P, t):
 
 def big_moves(P, t, mine=()):
     out = []
-    for s in P.universe():
-        if s in EXCLUDED:
+    for s in list(dict.fromkeys(P.universe() + sorted(mine))):
+        if s in EXCLUDED or not P.series(s):
             continue
         px, _ = P.aligned(s)
         w = px[t - 60:t + 1]
@@ -55,7 +56,8 @@ def big_moves(P, t, mine=()):
         hist = rets[:-1]
         sd = math.sqrt(sum(r * r for r in hist) / len(hist))
         if sd and (abs(rets[-1]) >= BIG_MOVE_SIGMA * sd or (s in mine and abs(rets[-1]) >= OWN_MOVE_SIGMA * sd)):
-            out.append({"kind": "move", "sym": s, "name": P.listings[s][0], "ret": rets[-1], "sigma": abs(rets[-1]) / sd,
+            out.append({"kind": "move", "sym": s, "name": (P.listings.get(s) or WATCH_NAMES.get(s) or [s])[0],
+                        "ret": rets[-1], "sigma": abs(rets[-1]) / sd,
                         "mine": s in mine})
     return out
 
@@ -168,7 +170,7 @@ SUMMARY = {
 }
 
 
-def build(P=None, t=None, H=None, paper_event=None, paper_summary=None):
+def build(P=None, t=None, H=None, paper_event=None, paper_summary=None, watch=()):
     from writer import pct as wpct
     P = P or Panel()
     t = len(P.dates) - 1 if t is None else t
@@ -177,7 +179,7 @@ def build(P=None, t=None, H=None, paper_event=None, paper_summary=None):
         H = json.load(open(hp))
     # Holdings are optional: the public site computes the plan on the phone instead.
     H = value_holdings(H, P, t) if H else None
-    mine = {p["symbol"] for p in H["positions"]} if H else set()
+    mine = ({p["symbol"] for p in H["positions"]} if H else set()) | set(watch)
     vt, _ = P.aligned("VT")
     br = breadth_series(P, P.universe())
     ms = measures(vt[:t + 1], br[:t + 1])

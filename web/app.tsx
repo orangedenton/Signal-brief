@@ -206,7 +206,10 @@ function App(){
  if(editing)return <Editor h={h} onDone={x=>{if(x){save(x);setH(x)}setEditing(false)}}/>
  if(!today)return <main style={{minHeight:'100vh',background:C.ground,color:C.ink,fontFamily:FONT,padding:24}}>{err?"Today's call isn't ready yet. It appears after the first evening run.":'Loading…'}</main>
  const p=personalise(today,h)
- return <BriefView d={today} itemsOverride={p.items} liveSlot={<LiveStrip live={live}/>}
+ const age=(Date.now()-Date.parse(today.as_of_close+'T21:00:00Z'))/864e5
+ const stale=age>(new Date().getUTCDay()===1?3.6:1.6)
+ const banner=stale?<div role="status" style={{marginTop:10,padding:'8px 12px',borderRadius:10,background:C.deep,border:`1px solid ${C.line}`,fontSize:12.5,color:C.soft}}>The latest update is from {new Date(today.as_of_close+'T12:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}. Prices may be out of date.</div>:null
+ return <BriefView d={today} itemsOverride={p.items} liveSlot={<>{banner}<LiveStrip live={live}/></>}
   shiftSlot={<Shift s={today.shift}/>} radarSlot={<Radar cards={today.radar||[]}/>} aheadSlot={<Ahead cards={p.ahead}/>}
   planSlot={<Plan h={h} live={live} today={today} onEdit={()=>setEditing(true)}/>}/>
 }
