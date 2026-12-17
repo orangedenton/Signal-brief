@@ -1,0 +1,27 @@
+# Rebuilds the Radar's history ("what usually happened next") from FRED and the
+# Ken French data library. Monthly, or on demand.
+name: research
+on:
+  schedule:
+    - cron: "17 6 2 * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: signal-brief
+  cancel-in-progress: false
+jobs:
+  baserates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python engine/radar_research.py
+      - run: |
+          git config user.name "signal-brief-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/ref/baserates.json
+          git commit -m "Radar history $(date -u +%F)" || echo "nothing new"
+          git push

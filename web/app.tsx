@@ -1,6 +1,6 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect,useState} from 'react'
-import {BriefView,C,FONT,pct} from './Brief'
+import {BriefView,C,FONT,pct,RowIcon} from './Brief'
 
 // Holdings live only on this phone (localStorage). The site never receives them.
 type Pos={symbol:string,name:string,units:any,role:'core'|'idea',manual?:any,ref?:number}
@@ -115,6 +115,71 @@ function Editor({h,onDone}:{h:Holdings,onDone:(h:Holdings|null)=>void}){
  </main>
 }
 
+
+// ---------- insight cards: headline (insight), detail (why), for you, base rate ----------
+const TONE:any={calm:C.green,watch:'#C9A97A',stress:C.rust}
+function InsightCard({c,tone,label}:{c:any,tone?:string,label?:string}){
+ return <div style={{borderTop:`1px solid ${C.line}`,padding:'10px 0',display:'flex',flexDirection:'column',gap:3}}>
+  {label&&<span style={{fontSize:11.5,fontWeight:600,color:tone||C.quiet}}>{label}</span>}
+  {c.headline&&<span style={{fontSize:14.5,fontWeight:600,lineHeight:1.3}}>{c.headline}</span>}
+  {c.detail&&<span style={{fontSize:12.5,color:C.quiet,lineHeight:1.35}}>{c.detail}</span>}
+  {c.for_you&&<span style={{fontSize:12.5,color:C.soft,lineHeight:1.35}}><b style={{fontWeight:600}}>For you:</b> {c.for_you}</span>}
+  {c.base_rate&&<span style={{fontSize:11.5,color:C.quiet,lineHeight:1.35}}>History: {c.base_rate}</span>}
+ </div>
+}
+
+function Radar({cards}:{cards:any[]}){
+ if(!cards?.length)return null
+ const loud=cards.filter(c=>c.state!=='calm')
+ return <section style={{marginTop:22,display:'flex',flexDirection:'column',gap:8}}>
+  <h2 style={{margin:0,fontSize:16,fontWeight:700}}>{loud.length?`Market radar: ${loud.length} of ${cards.length} gauges need a look.`:'Market radar: all gauges calm.'}</h2>
+  <div style={{display:'grid',gridTemplateColumns:`repeat(${cards.length},minmax(0,1fr))`,gap:6}}>
+   {cards.map(c=><div key={c.key} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
+    <span aria-hidden="true" style={{width:14,height:14,borderRadius:7,background:TONE[c.state]}}/>
+    <span style={{fontSize:11,color:C.quiet}}>{c.name}</span>
+    <span style={{position:'absolute',left:-9999}}>{c.state}</span>
+   </div>)}
+  </div>
+  {loud.filter(c=>c.state==='stress').map(c=><InsightCard key={c.key} c={c} tone={TONE[c.state]} label={`${c.name} · warning`}/>)}
+  {loud.filter(c=>c.state==='watch').map(c=><details key={c.key} style={{borderTop:`1px solid ${C.line}`,padding:'8px 0'}}>
+   <summary style={{cursor:'pointer',fontSize:13.5,minHeight:28,listStylePosition:'outside'}}><span style={{color:TONE.watch,fontWeight:600}}>{c.name}:</span> {c.headline}</summary>
+   <div style={{marginTop:4}}><InsightCard c={{...c,headline:''}}/></div>
+  </details>)}
+ </section>
+}
+
+function Shift({s}:{s:any}){
+ if(!s)return null
+ return <section style={{marginTop:14,border:`1.5px solid ${C.rust}`,borderRadius:18,padding:'6px 16px 8px'}}>
+  <InsightCard c={s} tone={C.rust} label="Several gauges at once"/>
+ </section>
+}
+
+const dayWord=(d:string)=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'})
+function Ahead({cards}:{cards:any[]}){
+ if(!cards.length)return null
+ return <section style={{marginTop:22,display:'flex',flexDirection:'column'}}>
+  <h2 style={{margin:'0 0 2px',fontSize:16,fontWeight:700}}>Week ahead</h2>
+  {cards.map((c,n)=><InsightCard key={n} c={c} label={c.mine?'Yours':undefined} tone={C.gold}/>)}
+ </section>
+}
+
+// Personalise with the holdings on this phone (never sent anywhere).
+function personalise(today:any,h:Holdings){
+ const mine=new Map(h.positions.filter(p=>p.role!=='core').map(p=>[p.symbol.toUpperCase(),p.name||p.symbol]))
+ const own=(syms:any)=>(syms||[]).some((x:string)=>mine.has(String(x).toUpperCase()))
+ const recent=(today?.recent||[]).map((c:any)=>own(c.symbols)?{...c,for_you:'You own this. Results can move it a lot. Check the news before deciding anything.'}:c)
+ const moves=(today?.happening||[]).map((i:any)=>{
+  const s=i.facts?.sym;if(s&&mine.has(String(s).toUpperCase()))return {...i,for_you:'You own this. Check the news before deciding anything.'}
+  return i})
+ const items=[...moves.filter((i:any)=>i.facts?.kind==='market'),...recent.map((c:any)=>({...c,facts:{kind:c.kind==='economy'?'results':'results'}})),...moves.filter((i:any)=>i.facts?.kind!=='market')].slice(0,4)
+ const yours=(today?.earnings_calendar||[]).filter(([s]:[string,string])=>mine.has(s.toUpperCase())).map(([s,d]:[string,string])=>({
+  mine:true,date:d,headline:`${mine.get(s.toUpperCase())} reports results ${dayWord(d)}.`,detail:'Results days often bring bigger moves than usual.',
+  for_you:'You own this. No action needed; just expect a bigger swing.'}))
+ const ahead=[...yours,...(today?.ahead||[]).filter((c:any)=>!(c.kind==='earnings'&&own(c.symbols)&&c.symbols.length===1))].slice(0,4)
+ return {items,ahead}
+}
+
 function LiveStrip({live}:{live:any}){
  const q=live?.quotes?.VT
  if(!q?.price||!q.prev_close)return null
@@ -140,7 +205,10 @@ function App(){
  useEffect(()=>{if(!today)return;const x=stamp(h,live,today);if(x!==h){save(x);setH(x)}},[today,live,h])
  if(editing)return <Editor h={h} onDone={x=>{if(x){save(x);setH(x)}setEditing(false)}}/>
  if(!today)return <main style={{minHeight:'100vh',background:C.ground,color:C.ink,fontFamily:FONT,padding:24}}>{err?"Today's call isn't ready yet. It appears after the first evening run.":'Loading…'}</main>
- return <BriefView d={today} liveSlot={<LiveStrip live={live}/>} planSlot={<Plan h={h} live={live} today={today} onEdit={()=>setEditing(true)}/>}/>
+ const p=personalise(today,h)
+ return <BriefView d={today} itemsOverride={p.items} liveSlot={<LiveStrip live={live}/>}
+  shiftSlot={<Shift s={today.shift}/>} radarSlot={<Radar cards={today.radar||[]}/>} aheadSlot={<Ahead cards={p.ahead}/>}
+  planSlot={<Plan h={h} live={live} today={today} onEdit={()=>setEditing(true)}/>}/>
 }
 
 document.body.style.margin='0'

@@ -69,7 +69,38 @@ def fetch_site():
 
 
 # ---------- one night ----------
-def run_night(P, t, holdings, paper_path, record_path, publish=False, force_grey=False):
+def context(P, t, out):
+    """Radar gauges and key events. Any failure here leaves the call itself untouched."""
+    import radar
+    import events
+    import sources
+    errs = []
+    try:
+        series = {}
+        for k in ("VIXCLS", "BAA10Y", "T10Y2Y", "DEXUSUK"):
+            try:
+                series[k] = dict(sorted(sources.fred(k).items())[-1500:])
+            except Exception as e:
+                errs.append(f"fred {k}: {str(e)[:60]}")
+        vt = [x for x in P.aligned("VT")[0][:t + 1] if x is not None]
+        cards, shift = radar.gauges(vt, out["market"].get("breadth"), series)
+        out["radar"], out["shift"] = cards, shift
+    except Exception as e:
+        errs.append(f"radar: {str(e)[:80]}")
+    try:
+        prev = {s: P.series(s)[P.dates[t - 1]][0] for s in P.universe() if P.dates[t - 1] in P.series(s)}
+        ev = events.build(P.dates[t], out.get("closes_usd"), prev)
+        out["ahead"], out["recent"], out["earnings_calendar"] = ev["ahead"], ev["recent"], ev["earnings_calendar"]
+        errs += ev["errors"]
+    except Exception as e:
+        errs.append(f"events: {str(e)[:80]}")
+    out["context_errors"] = errs
+    if errs:
+        print("context errors:", errs, flush=True)
+    return out
+
+
+def run_night(P, t, holdings, paper_path, record_path, publish=False, force_grey=False, enrich=False):
     from today import data_check
     ok = data_check(P, t)["ok"] and not force_grey
     st = paper.load(paper_path)
@@ -78,7 +109,10 @@ def run_night(P, t, holdings, paper_path, record_path, publish=False, force_grey
     if force_grey and out["call"] != "grey":
         out.update(call="grey", headline="Couldn't check today.", opportunity=None,
                    summary="Today's closing prices weren't available yet, so nothing is judged today.")
-    entry = {"day": out["as_of_close"], "call": out["call"], "market": {k: v for k, v in out["market"].items() if k != "spark_gbp"},
+    if enrich and out["call"] != "grey":
+        out = context(P, t, out)
+    entry = {"day": out["as_of_close"], "call": out["call"],
+             "radar": {c["key"]: c["state"] for c in out.get("radar", [])}, "shift": bool(out.get("shift")), "market": {k: v for k, v in out["market"].items() if k != "spark_gbp"},
              "opportunity": out["opportunity"], "paper": out["paper_trial"],
              "plan": {k: out["plan"][k] for k in ("total_gbp", "core_weight", "status", "new_ideas_paused")} if out["plan"] else None,
              "items": [{"headline": i["headline"], "by": i["by"]} for i in out["happening"]],
@@ -137,7 +171,7 @@ def main():
         if last and last[-1]["day"] >= P.dates[-1] and not os.environ.get("SB_FORCE"):
             print("no new session since", last[-1]["day"], "- nothing to do")
             return
-        out = run_night(P, len(P.dates) - 1, None, paper_path, record_path)
+        out = run_night(P, len(P.dates) - 1, None, paper_path, record_path, enrich=True)
         hist = [{"day": r["day"], "call": r["call"]} for r in record.read(record_path)][-90:]
         json.dump(hist, open(os.path.join(STATE, "history.json"), "w"))
     elif a.live:

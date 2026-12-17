@@ -48,10 +48,10 @@ def template(item):
         if f.get("mine"):
             detail = "You own this. Bigger than its usual day." if f["sigma"] < 3 else "You own this. An unusually big move."
         else:
-            detail = "Unusually big move. Not yours."
+            detail = "Much bigger than its usual day."
         return {"headline": head, "detail": detail, "action": "No action"}
     if f["kind"] == "results":
-        return {"headline": f"{f['name']} reported results", "detail": "Context only." + (" You own this." if f.get("mine") else ""),
+        return {"headline": f"{f['name']} reported results", "detail": "The company published its latest results.",
                 "action": "No action"}
     if f["kind"] == "market":
         return {"headline": f"Global shares down {pct(f['fall_from_high'])} from high",
@@ -123,11 +123,20 @@ def _call_model(facts, draft, key):
     return json.loads(text[text.find("{"): text.rfind("}") + 1])
 
 
+def for_you(f):
+    """The 'what it means for you' line. The phone personalises it when you own the share."""
+    if f["kind"] == "market":
+        return "Keep your plan. Selling in a fall usually locks in losses."
+    if f["kind"] == "results":
+        return "Context only. No action."
+    return "Not in your plan. No action." if not f.get("mine") else "You own this. Check the news before deciding anything."
+
+
 def write(facts, model_call=None):
     """Returns the item text and which path produced it ('model' or 'template')."""
     draft = template(facts)
     if facts.get("kind") != "move":
-        return {**draft, "by": "template"}
+        return {**draft, "for_you": for_you(facts), "by": "template"}
     key = os.environ.get("ANTHROPIC_API_KEY")
     call = model_call or (lambda f, d: _call_model(f, d, key) if key else None)
     for _ in range(2):
@@ -139,6 +148,6 @@ def write(facts, model_call=None):
         except Exception:
             continue
         if check(item, facts):
-            return {**item, "by": "model"}
+            return {**item, "for_you": for_you(facts), "by": "model"}
     assert check(draft, facts), ("template failed its own check", draft)
-    return {**draft, "by": "template"}
+    return {**draft, "for_you": for_you(facts), "by": "template"}

@@ -55,7 +55,7 @@ function marketLine(m){
 }
 const swing=p=>p==null?['Swings','not enough history']:p<.5?['Small swings','quieter than usual']:p<.9?['Normal swings','a typical stretch']:['Big swings','busier than usual']
 
-function RowIcon({item}){
+export function RowIcon({item}){
  const f=item.facts||{},up=f.ret>0,col=f.kind==='market'||(f.kind==='move'&&!up)?C.rust:f.kind==='move'?C.green:C.quiet
  return <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="12" stroke={col} strokeWidth="1.5"/>
   {f.kind==='results'?<><path d="M9 7h6l3 3v9H9z" stroke={col} strokeWidth="1.5" strokeLinejoin="round"/><path d="M11 13h5M11 16h5" stroke={col} strokeWidth="1.5" strokeLinecap="round"/></>
@@ -64,10 +64,10 @@ function RowIcon({item}){
  </svg>
 }
 
-export function BriefView({d,liveSlot=null,planSlot=null}){
+export function BriefView({d,liveSlot=null,planSlot=null,radarSlot=null,aheadSlot=null,shiftSlot=null,itemsOverride=null}){
  const call=CARD[d?.call]?d.call:'grey'
  const k=CARD[call],m=d?.market||{},o=call==='gold'&&Array.isArray(d?.opportunity?.names)?d.opportunity:null,[s1,s2]=swing(m.swing_percentile)
- const items=Array.isArray(d?.happening)?d.happening:[]
+ const items=itemsOverride||(Array.isArray(d?.happening)?d.happening:[])
  const wrap={maxWidth:430,margin:'0 auto',minHeight:'100vh',boxSizing:'border-box',padding:'20px 20px 28px',background:C.ground,color:C.ink,fontFamily:FONT,display:'flex',flexDirection:'column'}
  const h2={margin:0,fontSize:16,fontWeight:700}
  return <main style={wrap}>
@@ -84,6 +84,7 @@ export function BriefView({d,liveSlot=null,planSlot=null}){
    <Scale call={call} severity={m.severity_percentile}/>
   </section>
 
+  {shiftSlot}
   {o&&<section style={{marginTop:14,border:`1.5px solid ${C.gold}`,borderRadius:18,padding:16,display:'flex',flexDirection:'column',gap:10}}>
    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10}}>
     <div><div style={{fontSize:20,fontWeight:800}}>Quarterly momentum picks</div><div style={{fontSize:13,color:C.quiet}}>{o.names.length} shares with the strongest past year</div></div>
@@ -110,10 +111,12 @@ export function BriefView({d,liveSlot=null,planSlot=null}){
     const href=typeof i.facts?.url==='string'&&/^https:\/\/www\.sec\.gov\//.test(i.facts.url)?i.facts.url:null,Tag=href?'a':'div'
     return <Tag key={n} {...(href?{href,target:'_blank',rel:'noreferrer'}:{})} style={{display:'flex',alignItems:'center',gap:12,padding:'9px 0',borderTop:`1px solid ${C.line}`,textDecoration:'none',color:C.ink}}>
      <RowIcon item={i}/>
-     <div style={{flex:1,display:'flex',flexDirection:'column',gap:1}}><span style={{fontSize:14,fontWeight:600}}>{i.headline}</span><span style={{fontSize:12.5,color:C.quiet}}>{i.detail} {i.action}.</span></div>
+     <div style={{flex:1,display:'flex',flexDirection:'column',gap:1}}><span style={{fontSize:14,fontWeight:600}}>{i.headline}</span><span style={{fontSize:12.5,color:C.quiet}}>{i.detail}</span>{i.for_you&&<span style={{fontSize:12.5,color:C.soft}}><b style={{fontWeight:600}}>For you:</b> {i.for_you}</span>}</div>
     </Tag>})}
   </section>}
 
+  {radarSlot}
+  {aheadSlot}
   {planSlot}
 
   <div style={{fontSize:11,color:C.quiet,marginTop:'auto',paddingTop:18,lineHeight:1.4}}>Information, not personal advice. Past results do not predict future returns.{d.paper_trial?.status==='running'?` Paper trial: £${d.paper_trial.value} vs fund £${d.paper_trial.fund}.`:' Paper trial starts January 2027.'}</div>
