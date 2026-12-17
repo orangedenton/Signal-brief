@@ -95,7 +95,7 @@ def history(symbols, workers=12):
         if s == "GBPUSD=X":
             return s, _fx_rows(), "fx"
         order = (("yahoo", _yahoo_rows),) if s.endswith(".L") else \
-            (("cboe", _cboe_rows), ("yahoo", _yahoo_rows), ("nasdaq", _nasdaq_rows))
+            (("nasdaq", _nasdaq_rows), ("yahoo", _yahoo_rows), ("cboe", _cboe_rows))
         for name, fn in order:
             try:
                 rows, cur = fn(s)
@@ -114,6 +114,15 @@ def history(symbols, workers=12):
     from collections import Counter
     print("sources", dict(Counter(src.values())), "errors", ERRORS, flush=True)
     return out, src, missing
+
+
+def _nasdaq_quote(s):
+    cls = "etf" if s in ("VT",) else "stocks"
+    d = get_json(f"https://api.nasdaq.com/api/quote/{s}/info?assetclass={cls}")["data"]["primaryData"]
+    num = lambda x: float(str(x).replace("$", "").replace(",", "").replace("+", ""))  # noqa: E731
+    price, chg = num(d["lastSalePrice"]), num(d.get("netChange") or 0)
+    return {"price": price, "prev_close": price - chg, "currency": "USD",
+            "time": d.get("lastTradeTimestamp", ""), "src": "nasdaq"}
 
 
 def _cboe_quote(s):
@@ -150,7 +159,7 @@ def quotes(symbols, workers=6):
         elif s.endswith(".L"):
             tries = (lambda: _yahoo_quote(s),)
         else:
-            tries = (lambda: _cboe_quote(s), lambda: _yahoo_quote(s))
+            tries = (lambda: _nasdaq_quote(s), lambda: _yahoo_quote(s))
         for fn in tries:
             try:
                 return s, fn()
