@@ -1,199 +1,332 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect,useState} from 'react'
-import {BriefView,C,FONT,pct,RowIcon} from './Brief'
 
-// Holdings live only on this phone (localStorage). The site never receives them.
+// ===== Design tokens (dark fintech style) =====
+const C={bg:'#0B0D12',card:'#151922',card2:'#1C2230',line:'#262D3A',ink:'#F4F6FA',sub:'#98A2B3',
+ blue:'#3B82F6',green:'#20C77A',red:'#F25563',amber:'#F7B23B',grey:'#8A94A6'}
+const HERO:any={green:{bg:'#15803D',label:'Go about your day'},gold:{bg:'#B45309',label:'Worth a look'},
+ rust:{bg:'#C2353A',label:'Hold steady'},grey:{bg:'#4B5563',label:"Couldn't check"}}
+const STATE:any={calm:{c:C.green,t:'Calm'},watch:{c:C.amber,t:'Watch'},stress:{c:C.red,t:'Warning'}}
+const FONT="Inter,system-ui,-apple-system,sans-serif"
+const pct=(x:number)=>(Math.abs(x)*100).toFixed(1)+'%'
+const sgn=(x:number)=>(x>=0?'+':'−')+pct(x)
+const gbp=(x:number)=>'£'+x.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})
+const dayWord=(d:string)=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'})
+const longDate=(d:string)=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})
+
+// ===== Icons (stroke, 24px grid) =====
+const P:any={
+ home:['M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
+ market:['M22 12h-4l-3 9L9 3l-3 9H2'],
+ events:['M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z','M16 2v4M8 2v4M3 10h18'],
+ wallet:['M20 7H5a2 2 0 0 1 0-4h13v4','M3 5v14a2 2 0 0 0 2 2h15V7','M16 14h.01'],
+ check:['M20 6 9 17l-5-5'],
+ shield:['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'],
+ spark:['M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z'],
+ clock:['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z','M12 7v5l3 2'],
+ up:['M7 17 17 7','M9 7h8v8'], down:['M7 7l10 10','M17 9v8H9'],
+ brief:['M2 9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z','M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2'],
+ bank:['M3 21h18','M5 21V10M9 21V10M15 21V10M19 21V10','M12 3 2 8h20z'],
+ rocket:['M12 15l-3-3a22 22 0 0 1 9-9c0 3-1 7-6 12z','M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.1 2.1 0 0 0-2.9-.1z'],
+ doc:['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z','M14 2v6h6'],
+ alert:['M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z','M12 9v4M12 17h.01'],
+ trend:['M3 17l6-6 4 4 8-8','M14 7h7v7'],
+ fear:['M22 12h-4l-3 9L9 3l-3 9H2'],
+ credit:['M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z','M2 10h20'],
+ curve:['M19 5 5 19','M6.5 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z','M17.5 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'],
+ fx:['M17 7c0-4-7-4-7 1v4H7h7','M10 12v3c0 3-2 5-3 6h11'],
+ breadth:['M3 3v18h18','M7 16V9M12 16V5M17 16v-6'],
+ edit:['M12 20h9','M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
+ chev:['M9 18l6-6-6-6'],
+}
+function Icon({n,size=20,color='currentColor',sw=2}:{n:string,size?:number,color?:string,sw?:number}){
+ return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{(P[n]||[]).map((d:string,i:number)=><path key={i} d={d}/>)}</svg>
+}
+function Badge({n,color,size=36}:{n:string,color:string,size?:number}){
+ return <span style={{width:size,height:size,borderRadius:size/2,background:color+'22',display:'inline-flex',alignItems:'center',justifyContent:'center',flex:'none'}}><Icon n={n} color={color} size={size*.5}/></span>
+}
+
+// ===== Holdings: stored on this phone only =====
 type Pos={symbol:string,name:string,units:any,role:'core'|'idea',manual?:any,ref?:number}
 type Holdings={coreTarget:number,sleeveCap:number,positions:Pos[]}
 const KEY='sb.holdings.v1'
 const EMPTY:Holdings={coreTarget:.8,sleeveCap:.2,positions:[]}
 const load=():Holdings=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')||EMPTY}catch{return EMPTY}}
 const save=(h:Holdings)=>{try{localStorage.setItem(KEY,JSON.stringify(h))}catch{}}
-
-// One-time setup link: #h=<base64url JSON>. Read, stored on the phone, then removed from the address.
 function fromHash(){
  const m=location.hash.match(/^#h=([A-Za-z0-9_-]+)$/)
  if(!m)return null
- try{
-  const h=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))))
-  history.replaceState(null,'',location.pathname)
-  if(Array.isArray(h?.positions))return h as Holdings
- }catch{}
+ try{const h=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));history.replaceState(null,'',location.pathname);if(Array.isArray(h?.positions))return h as Holdings}catch{}
  return null
 }
-
-const gbp=(x:number)=>'£'+x.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})
 const yahoo=(s:string)=>s==='VALL'?'VALL.L':s
-
-// Global index in GBP right now (live if available, else last close).
-function vtGbp(live:any,today:any){
- const fx=live?.quotes?.['GBPUSD=X']?.price||today?.gbpusd
- const vt=live?.quotes?.VT?.price||today?.closes_usd?.VT
- return fx&&vt?vt/fx:null
-}
-
+function vtGbp(live:any,today:any){const fx=live?.quotes?.['GBPUSD=X']?.price||today?.gbpusd,vt=live?.quotes?.VT?.price||today?.closes_usd?.VT;return fx&&vt?vt/fx:null}
 function value(p:Pos,live:any,today:any){
- const q=live?.quotes?.[yahoo(p.symbol)]
- const fx=live?.quotes?.['GBPUSD=X']?.price||today?.gbpusd
- if(q&&q.price){
-  const k=q.currency==='GBP'?1:fx?1/fx:null
-  if(k)return {v:p.units*q.price*k,chg:q.prev_close?q.price/q.prev_close-1:null,src:'live'}
- }
+ const q=live?.quotes?.[yahoo(p.symbol)],fx=live?.quotes?.['GBPUSD=X']?.price||today?.gbpusd
+ if(q&&q.price){const k=q.currency==='GBP'?1:fx?1/fx:null;if(k)return {v:p.units*q.price*k,chg:q.prev_close?q.price/q.prev_close-1:null,src:'Live'}}
  const c=today?.closes_usd?.[p.symbol]
- if(c&&fx)return {v:p.units*c/fx,chg:null,src:'close'}
- // A core fund with no price feed moves with the global index from when its value was entered.
+ if(c&&fx)return {v:p.units*c/fx,chg:null,src:'Last close'}
  const now=vtGbp(live,today)
- if(p.role==='core'&&p.manual!=null&&p.ref&&now)return {v:Number(p.manual)*now/p.ref,chg:null,src:'estimated'}
- return {v:Number(p.manual??0),chg:null,src:'manual'}
+ if(p.role==='core'&&p.manual!=null&&p.ref&&now)return {v:Number(p.manual)*now/p.ref,chg:null,src:'Estimated'}
+ return {v:Number(p.manual??0),chg:null,src:'As entered'}
 }
-
-// Stamp the index level on any entered value that doesn't have one yet.
-function stamp(h:Holdings,live:any,today:any){
- const now=vtGbp(live,today)
- if(!now||!h.positions.some(p=>p.manual!=null&&!p.ref))return h
- return {...h,positions:h.positions.map(p=>p.manual!=null&&!p.ref?{...p,ref:now}:p)}
-}
-
-function Plan({h,live,today,onEdit}:{h:Holdings,live:any,today:any,onEdit:()=>void}){
- if(!h.positions.length)return <section style={{marginTop:18,display:'flex',flexDirection:'column',gap:10}}>
-  <h2 style={{margin:0,fontSize:16,fontWeight:700}}>Add your holdings to see your plan.</h2>
-  <button onClick={onEdit} style={btn(true)}>Add holdings</button>
- </section>
+function stamp(h:Holdings,live:any,today:any){const now=vtGbp(live,today);if(!now||!h.positions.some(p=>p.manual!=null&&!p.ref))return h;return {...h,positions:h.positions.map(p=>p.manual!=null&&!p.ref?{...p,ref:now}:p)}}
+function portfolio(h:Holdings,live:any,today:any){
  const rows=h.positions.map(p=>({p,...value(p,live,today)}))
- const total=rows.reduce((a,r)=>a+r.v,0)||1
+ const total=rows.reduce((a,r)=>a+r.v,0)
  const core=rows.filter(r=>r.p.role==='core').reduce((a,r)=>a+r.v,0)
- const cw=core/total,off=h.coreTarget-cw,ok=Math.abs(off)<=.05
- const action=ok?'Nothing due.':off>0?'Put your next top-ups into your core fund.':'Put your next top-ups into ideas or cash.'
- const over=1-cw>h.sleeveCap
- return <section style={{marginTop:18,display:'flex',flexDirection:'column',gap:8}}>
-  <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline'}}>
-   <h2 style={{margin:0,fontSize:16,fontWeight:700}}>{ok?'Your plan is on track.':'Your plan is off target.'}</h2>
-   <span style={{fontSize:13,fontWeight:600,color:ok?C.green:C.ink}}>{gbp(total)}</span>
-  </div>
-  <div style={{position:'relative',height:6,borderRadius:3,background:C.line}}>
-   <div style={{width:Math.min(100,Math.round(cw*100))+'%',height:6,borderRadius:3,background:C.green}}/>
-   <div style={{position:'absolute',left:Math.round(h.coreTarget*100)+'%',top:-4,width:2,height:14,background:C.ink}}/>
-  </div>
-  <div style={{fontSize:12.5,color:C.quiet,lineHeight:1.4}}>Core fund is {Math.round(cw*100)}% of your money, target {Math.round(h.coreTarget*100)}%. {action}{over?` New ideas paused: single shares are over ${Math.round(h.sleeveCap*100)}%.`:''}</div>
-  <div style={{display:'flex',flexDirection:'column',marginTop:4}}>
-   {rows.map(r=><div key={r.p.symbol} style={{display:'flex',justifyContent:'space-between',padding:'7px 0',borderTop:`1px solid ${C.line}`,fontSize:13.5}}>
-    <span>{r.p.name}</span>
-    <span style={{display:'flex',gap:10}}>
-     {r.chg!=null&&<span style={{color:r.chg>=0?C.green:C.rust}}>{r.chg>=0?'+':'−'}{pct(r.chg)}</span>}
-     {r.src==='manual'&&<span style={{color:C.quiet}}>as entered</span>}{r.src==='estimated'&&<span style={{color:C.quiet}}>estimated</span>}
-     <span style={{fontWeight:600}}>{gbp(r.v)}</span>
-    </span>
-   </div>)}
-  </div>
-  <button onClick={onEdit} style={{...btn(false),alignSelf:'flex-start'}}>Edit holdings</button>
- </section>
+ const cw=total?core/total:0,off=h.coreTarget-cw,ok=Math.abs(off)<=.05
+ const day=rows.reduce((a,r)=>a+(r.chg!=null?r.v-r.v/(1+r.chg):0),0)
+ return {rows,total,cw,ok,over:total>0&&1-cw>h.sleeveCap,day,
+  action:ok?'Nothing due.':off>0?'Put your next top-ups into your core fund.':'Put your next top-ups into ideas or cash.'}
+}
+function personalise(today:any,h:Holdings){
+ const mine=new Map(h.positions.filter(p=>p.role!=='core').map(p=>[p.symbol.toUpperCase(),p.name||p.symbol]))
+ const own=(syms:any)=>(syms||[]).some((x:string)=>mine.has(String(x).toUpperCase()))
+ const recent=(today?.recent||[]).map((c:any)=>own(c.symbols)?{...c,mine:true,for_you:'You own this. Results can move it a lot. Check the news before deciding anything.'}:c)
+ const moves=(today?.happening||[]).map((i:any)=>{const s=i.facts?.sym;return s&&mine.has(String(s).toUpperCase())?{...i,mine:true,for_you:'You own this. Check the news before deciding anything.'}:i})
+ const items=[...moves.filter((i:any)=>i.facts?.kind==='market'),...recent,...moves.filter((i:any)=>i.facts?.kind!=='market')].slice(0,4)
+ const yours=(today?.earnings_calendar||[]).filter(([s]:[string,string])=>mine.has(s.toUpperCase())).map(([s,d]:[string,string])=>({
+  kind:'earnings',mine:true,date:d,headline:`${mine.get(s.toUpperCase())} reports results ${dayWord(d)}.`,detail:'Results days often bring bigger moves than usual.',
+  for_you:'You own this. No action needed; just expect a bigger swing.'}))
+ const ahead=[...yours,...(today?.ahead||[]).filter((c:any)=>!(c.kind==='earnings'&&own(c.symbols)&&c.symbols.length===1))]
+  .sort((a:any,b:any)=>(a.date||'').localeCompare(b.date||''))
+ return {items,ahead}
 }
 
-const btn=(primary:boolean)=>({minHeight:44,padding:'0 16px',borderRadius:12,font:'inherit',fontSize:15,fontWeight:600,
- border:primary?'0':`1.5px solid ${C.line}`,background:primary?C.gold:'none',color:primary?C.ground:C.ink})
-const field={minHeight:44,fontSize:16,borderRadius:10,border:`1px solid ${C.line}`,background:C.deep,color:C.ink,padding:'0 10px',font:'inherit',width:'100%',boxSizing:'border-box' as const}
+// ===== Building blocks =====
+const card={background:C.card,borderRadius:20,padding:16}
+function Section({title,children,right}:{title:string,children:any,right?:any}){
+ return <section style={{marginTop:22}}>
+  <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',margin:'0 4px 10px'}}><h2 style={{margin:0,fontSize:17,fontWeight:700}}>{title}</h2>{right}</div>
+  {children}
+ </section>
+}
+function ForYou({text}:{text?:string}){
+ if(!text)return null
+ return <div style={{marginTop:8,padding:'8px 10px',borderRadius:12,background:C.card2,fontSize:13,lineHeight:1.4,color:C.ink}}><span style={{color:C.blue,fontWeight:600}}>For you · </span>{text}</div>
+}
+function Row({icon,tone,title,detail,forYou,tag,extra}:{icon:string,tone:string,title:string,detail?:string,forYou?:string,tag?:string,extra?:any}){
+ return <div className="row" style={{display:'flex',gap:12,padding:'12px 0'}}>
+  <Badge n={icon} color={tone}/>
+  <div style={{flex:1,minWidth:0}}>
+   <div style={{display:'flex',gap:8,alignItems:'baseline',justifyContent:'space-between'}}>
+    <span style={{fontSize:15,fontWeight:600,lineHeight:1.3}}>{title}</span>
+    {tag&&<span style={{fontSize:11,fontWeight:700,color:C.blue,background:C.blue+'22',borderRadius:99,padding:'2px 8px',flex:'none'}}>{tag}</span>}
+   </div>
+   {detail&&<div style={{fontSize:13,color:C.sub,lineHeight:1.4,marginTop:2}}>{detail}</div>}
+   {extra}
+   <ForYou text={forYou}/>
+  </div>
+ </div>
+}
+function Spark({values,color,h=56}:{values:number[],color:string,h?:number}){
+ if(!values||values.length<2)return null
+ const w=320,lo=Math.min(...values),hi=Math.max(...values),y=(v:number)=>4+(hi-v)/((hi-lo)||1)*(h-8)
+ const pts=values.map((v,i)=>`${(i/(values.length-1)*w).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
+ return <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="Global shares, last 3 months">
+  <polyline fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={pts}/>
+ </svg>
+}
+const btn=(primary:boolean)=>({minHeight:48,padding:'0 18px',borderRadius:14,font:'inherit',fontSize:15,fontWeight:600,border:0,
+ background:primary?C.blue:C.card2,color:C.ink,display:'inline-flex',alignItems:'center',justifyContent:'center',gap:8})
+const kindIcon=(c:any)=>c.kind==='economy'?['bank',C.blue]:c.kind==='ipo'?['rocket',C.amber]:c.kind?.startsWith('earnings')||c.kind==='results'?['brief',C.blue]:['doc',C.sub]
 
+// ===== Tabs =====
+function Hero({d}:{d:any}){
+ const call=HERO[d.call]?d.call:'grey',k=HERO[call],m=d.market||{}
+ const icon={green:'check',gold:'spark',rust:'shield',grey:'clock'}[call] as string
+ return <div style={{...card,background:k.bg,padding:20}}>
+  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+   <span style={{display:'inline-flex',alignItems:'center',gap:10,fontSize:13,fontWeight:600}}>
+    <span style={{width:36,height:36,borderRadius:18,background:'#ffffff',display:'inline-flex',alignItems:'center',justifyContent:'center'}}><Icon n={icon} color={k.bg} size={20} sw={2.6}/></span>
+    Today's call
+   </span>
+   <span style={{fontSize:12,opacity:.85}}>{longDate(d.as_of_close)} close</span>
+  </div>
+  <div style={{fontSize:38,fontWeight:800,letterSpacing:'-0.02em',lineHeight:1.05,marginTop:16}}>{d.headline}</div>
+  <div style={{fontSize:14.5,lineHeight:1.45,marginTop:8,opacity:.95}}>{d.summary}</div>
+  {call==='rust'&&m.severity_percentile!=null&&<div style={{marginTop:14}}>
+   <div style={{height:6,borderRadius:3,background:'#ffffff40'}}><div style={{width:Math.round(m.severity_percentile*100)+'%',height:6,borderRadius:3,background:'#fff'}}/></div>
+   <div style={{display:'flex',justifyContent:'space-between',fontSize:11.5,marginTop:5,opacity:.85}}><span>Normal dip</span><span>Rare crash</span></div>
+  </div>}
+  {(call==='green'||call==='gold')&&<div style={{display:'flex',gap:4,marginTop:14}}>
+   {['Sit tight','Worth a look','Strong case'].map((t,i)=><div key={t} style={{flex:1}}>
+    <div style={{height:6,borderRadius:3,background:i===(call==='gold'?1:0)?'#fff':'#ffffff40'}}/>
+    <div style={{fontSize:11,marginTop:5,opacity:i===(call==='gold'?1:0)?1:.7,textAlign:i===0?'left':i===2?'right':'center'}}>{t}</div></div>)}
+  </div>}
+ </div>
+}
+
+function TodayTab({d,live,pf,items,ahead,go}:{d:any,live:any,pf:any,items:any[],ahead:any[],go:(t:string)=>void}){
+ const q=live?.quotes?.VT,chg=q?.price&&q?.prev_close?q.price/q.prev_close-1:null
+ const o=d.call==='gold'&&Array.isArray(d.opportunity?.names)?d.opportunity:null
+ return <>
+  <Hero d={d}/>
+  {d.shift&&<div style={{...card,marginTop:12,border:`1px solid ${C.red}`}}>
+   <Row icon="alert" tone={C.red} title={d.shift.headline} detail={d.shift.detail} forYou={d.shift.for_you}/>
+  </div>}
+  {o&&<div style={{...card,marginTop:12,border:`1px solid ${C.amber}`}}>
+   <Row icon="spark" tone={C.amber} title="Quarterly momentum picks" tag="Paper" detail={o.names.join(', ')}
+    forYou="Not proven yet. Followed on paper for 12 quarters before it can be called a strong case."/>
+  </div>}
+  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginTop:12}}>
+   <button onClick={()=>go('market')} style={{...card,border:0,color:C.ink,textAlign:'left',font:'inherit',cursor:'pointer'}}>
+    <div style={{fontSize:12.5,color:C.sub}}>Global shares</div>
+    <div style={{fontSize:22,fontWeight:700,marginTop:4,color:chg==null?C.ink:chg>=0?C.green:C.red}}>{chg==null?'—':sgn(chg)}</div>
+    <div style={{fontSize:11.5,color:C.sub}}>{chg==null?'Live price when markets open':'today, live'}</div>
+   </button>
+   <button onClick={()=>go('portfolio')} style={{...card,border:0,color:C.ink,textAlign:'left',font:'inherit',cursor:'pointer'}}>
+    <div style={{fontSize:12.5,color:C.sub}}>Your money</div>
+    <div style={{fontSize:22,fontWeight:700,marginTop:4}}>{pf.total?gbp(pf.total):'—'}</div>
+    <div style={{fontSize:11.5,color:pf.day?pf.day>=0?C.green:C.red:C.sub}}>{pf.total?(pf.day?`${pf.day>=0?'+':'−'}${gbp(Math.abs(pf.day))} today`:pf.ok?'Plan on track':'Plan off target'):'Add your holdings'}</div>
+   </button>
+  </div>
+  {items.length>0&&<Section title="What's happening">
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {items.map((i:any,n:number)=>{
+     const f=i.facts||{},isMove=f.kind==='move',[ic,tone]=f.kind==='market'?['down',C.red]:isMove?[f.ret>0?'up':'down',f.ret>0?C.green:C.red]:kindIcon(i)
+     const why=i.why&&/^https:\/\/www\.nasdaq\.com\/articles\//.test(i.why.url)?<a href={i.why.url} target="_blank" rel="noreferrer" style={{display:'block',marginTop:4,fontSize:13,color:C.blue}}>Why: {i.why.title}</a>:null
+     return <div key={n} className="rowwrap"><Row icon={ic} tone={tone} title={i.headline} detail={i.detail} forYou={i.for_you} tag={i.mine?'Yours':undefined} extra={why}/></div>})}
+   </div>
+  </Section>}
+  {ahead.length>0&&<Section title="Next up" right={<button onClick={()=>go('events')} style={{border:0,background:'none',color:C.blue,font:'inherit',fontSize:14,fontWeight:600,minHeight:44}}>See all</button>}>
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {ahead.slice(0,2).map((c:any,n:number)=>{const [ic,tone]=kindIcon(c);return <Row key={n} icon={ic} tone={tone} title={c.headline} forYou={c.for_you} tag={c.mine?'Yours':undefined}/>})}
+   </div>
+  </Section>}
+ </>
+}
+
+function MarketTab({d}:{d:any}){
+ const m=d.market||{},cards=d.radar||[]
+ const [open,setOpen]=useState<string|null>(cards.find((c:any)=>c.state==='stress')?.key||null)
+ const line=m.state==='stressed'?(m.return_5d<0?'Falling sharply':'Under stress'):m.state==='calm'?'Calm and rising':m.above_200d?'Rising, normal swings':'Drifting lower'
+ const sw=m.swing_percentile==null?'—':m.swing_percentile<.5?'Small':m.swing_percentile<.9?'Normal':'Big'
+ const sel=cards.find((c:any)=>c.key===open)
+ const icons:any={trend:'trend',fear:'fear',credit:'credit',curve:'curve',fx:'fx',breadth:'breadth'}
+ return <>
+  <div style={card}>
+   <div style={{fontSize:12.5,color:C.sub}}>Global shares</div>
+   <div style={{fontSize:24,fontWeight:700,marginTop:2}}>{line}</div>
+   <div style={{marginTop:10}}><Spark values={m.spark_gbp} color={d.call==='rust'?C.red:C.green}/></div>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,marginTop:12}}>
+    {[['5 days',m.return_5d==null?'—':sgn(m.return_5d)],['Swings',sw],['In uptrend',m.breadth==null?'—':Math.round(m.breadth*100)+'%']].map(([a,b])=>
+     <div key={a} style={{background:C.card2,borderRadius:12,padding:'8px 10px'}}><div style={{fontSize:11.5,color:C.sub}}>{a}</div><div style={{fontSize:16,fontWeight:700}}>{b}</div></div>)}
+   </div>
+  </div>
+  {d.shift&&<div style={{...card,marginTop:12,border:`1px solid ${C.red}`}}><Row icon="alert" tone={C.red} title={d.shift.headline} detail={d.shift.detail} forYou={d.shift.for_you}
+   extra={d.shift.base_rate&&<div style={{fontSize:12,color:C.sub,marginTop:6,lineHeight:1.4}}>History: {d.shift.base_rate}</div>}/></div>}
+  {cards.length>0&&<Section title="Market radar" right={<span style={{fontSize:13,color:C.sub}}>{cards.filter((c:any)=>c.state!=='calm').length} of {cards.length} need a look</span>}>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:10}}>
+    {cards.map((c:any)=>{const s=STATE[c.state];return <button key={c.key} onClick={()=>setOpen(open===c.key?null:c.key)} aria-pressed={open===c.key}
+     style={{...card,padding:12,border:`1.5px solid ${open===c.key?s.c:'transparent'}`,color:C.ink,font:'inherit',textAlign:'left',display:'flex',flexDirection:'column',gap:8,cursor:'pointer'}}>
+     <Badge n={icons[c.key]||'market'} color={s.c} size={32}/>
+     <span style={{fontSize:13,fontWeight:600}}>{c.name}</span>
+     <span style={{fontSize:11.5,fontWeight:700,color:s.c}}>{s.t}</span>
+    </button>})}
+   </div>
+   {sel&&<div style={{...card,marginTop:10}}>
+    <div style={{fontSize:12,fontWeight:700,color:STATE[sel.state].c}}>{sel.name} · {STATE[sel.state].t}</div>
+    <div style={{fontSize:16,fontWeight:600,marginTop:4,lineHeight:1.3}}>{sel.headline}</div>
+    <div style={{fontSize:13,color:C.sub,marginTop:4,lineHeight:1.4}}>{sel.detail}</div>
+    <ForYou text={sel.for_you}/>
+    {sel.base_rate&&<div style={{fontSize:12,color:C.sub,marginTop:8,lineHeight:1.4}}>History: {sel.base_rate}</div>}
+   </div>}
+  </Section>}
+ </>
+}
+
+function EventsTab({d,ahead}:{d:any,ahead:any[]}){
+ const groups:any={}
+ for(const c of ahead){const k=c.date||'Later';(groups[k]=groups[k]||[]).push(c)}
+ const recent=d.recent||[]
+ return <>
+  {recent.length>0&&<Section title="Just happened"><div style={{...card,paddingTop:4,paddingBottom:4}}>
+   {recent.map((c:any,n:number)=>{const [ic,tone]=kindIcon(c);return <Row key={n} icon={ic} tone={tone} title={c.headline} detail={c.detail} forYou={c.for_you} tag={c.mine?'Yours':undefined}/>})}
+  </div></Section>}
+  {Object.keys(groups).sort().map(k=><Section key={k} title={k==='Later'?k:dayWord(k)} right={k!=='Later'&&<span style={{fontSize:13,color:C.sub}}>{longDate(k)}</span>}>
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {groups[k].map((c:any,n:number)=>{const [ic,tone]=kindIcon(c);return <Row key={n} icon={ic} tone={tone} title={c.headline} detail={c.detail} forYou={c.for_you} tag={c.mine?'Yours':undefined}/>})}
+   </div>
+  </Section>)}
+  {!recent.length&&!ahead.length&&<div style={{...card,color:C.sub,fontSize:14}}>No big events in the next five days.</div>}
+ </>
+}
+
+function PortfolioTab({h,pf,d,onEdit}:{h:Holdings,pf:any,d:any,onEdit:()=>void}){
+ if(!h.positions.length)return <div style={card}><div style={{fontSize:18,fontWeight:700}}>Add your holdings</div>
+  <div style={{fontSize:13.5,color:C.sub,margin:'6px 0 14px'}}>They're saved on this phone only.</div><button onClick={onEdit} style={btn(true)}>Add holdings</button></div>
+ const t=d.paper_trial
+ return <>
+  <div style={card}>
+   <div style={{fontSize:12.5,color:C.sub}}>Total value</div>
+   <div style={{fontSize:34,fontWeight:800,letterSpacing:'-0.02em',marginTop:2}}>{gbp(pf.total)}</div>
+   {pf.day!==0&&<div style={{fontSize:14,fontWeight:600,color:pf.day>=0?C.green:C.red,marginTop:2}}>{pf.day>=0?'+':'−'}{gbp(Math.abs(pf.day))} today</div>}
+  </div>
+  <Section title={pf.ok?'Plan on track':'Plan off target'}>
+   <div style={card}>
+    <div style={{display:'flex',height:12,borderRadius:6,overflow:'hidden',background:C.card2,position:'relative'}}>
+     <div style={{width:Math.round(pf.cw*100)+'%',background:C.blue}}/><div style={{flex:1,background:C.amber}}/>
+     <div style={{position:'absolute',left:`calc(${Math.round(h.coreTarget*100)}% - 1px)`,top:-3,width:2,height:18,background:C.ink}}/>
+    </div>
+    <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,marginTop:8}}>
+     <span><span style={{color:C.blue}}>●</span> Core fund {Math.round(pf.cw*100)}%</span>
+     <span style={{color:C.sub}}>Target {Math.round(h.coreTarget*100)}%</span>
+     <span><span style={{color:C.amber}}>●</span> Ideas {Math.round((1-pf.cw)*100)}%</span>
+    </div>
+    <ForYou text={pf.action+(pf.over?` New ideas paused: single shares are over ${Math.round(h.sleeveCap*100)}%.`:'')}/>
+   </div>
+  </Section>
+  <Section title="Holdings">
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {pf.rows.map((r:any)=><div key={r.p.symbol} className="row" style={{display:'flex',alignItems:'center',gap:12,padding:'12px 0'}}>
+     <span style={{width:40,height:40,borderRadius:20,background:r.p.role==='core'?C.blue+'33':C.amber+'2a',color:r.p.role==='core'?C.blue:C.amber,display:'inline-flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:13,flex:'none'}}>{(r.p.symbol||'?').slice(0,4)}</span>
+     <div style={{flex:1,minWidth:0}}><div style={{fontSize:15,fontWeight:600,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{r.p.name||r.p.symbol}</div><div style={{fontSize:12,color:C.sub}}>{r.p.role==='core'?'Core fund':'Idea'} · {r.src}</div></div>
+     <div style={{textAlign:'right'}}><div style={{fontSize:15,fontWeight:600}}>{gbp(r.v)}</div>{r.chg!=null&&<div style={{fontSize:12.5,fontWeight:600,color:r.chg>=0?C.green:C.red}}>{sgn(r.chg)}</div>}</div>
+    </div>)}
+   </div>
+   <button onClick={onEdit} style={{...btn(false),marginTop:12,width:'100%'}}><Icon n="edit" size={18}/>Edit holdings</button>
+  </Section>
+  <Section title="Paper trial">
+   <div style={card}><Row icon="spark" tone={C.amber} title={t?.status==='running'?`£${t.value} vs fund £${t.fund}`:'Starts January 2027'}
+    detail="Quarterly momentum picks, tracked on paper against your core fund." forYou="No real money. It must beat the fund for 12 quarters before it counts."/></div>
+  </Section>
+ </>
+}
+
+// ===== Holdings editor =====
+const field={minHeight:48,fontSize:16,borderRadius:12,border:`1px solid ${C.line}`,background:C.card2,color:C.ink,padding:'0 12px',font:'inherit',width:'100%',boxSizing:'border-box' as const,marginTop:4}
 function Editor({h,onDone}:{h:Holdings,onDone:(h:Holdings|null)=>void}){
  const [rows,setRows]=useState<Pos[]>(h.positions.length?h.positions:[{symbol:'VALL',name:'Vanguard FTSE Global All Cap',units:0,role:'core'}])
  const set=(i:number,k:keyof Pos,v:any)=>setRows(rows.map((r,n)=>n===i?{...r,[k]:v}:r))
- return <main style={{maxWidth:430,margin:'0 auto',minHeight:'100vh',padding:20,boxSizing:'border-box',background:C.ground,color:C.ink,fontFamily:FONT,display:'flex',flexDirection:'column',gap:14}}>
-  <h1 style={{margin:0,fontSize:28,fontWeight:800}}>Your holdings</h1>
-  <p style={{margin:0,fontSize:13.5,color:C.quiet,lineHeight:1.4}}>Saved on this phone only. Units are the number of shares your broker shows. "Value" is only used if the app has no price for that share.</p>
-  {rows.map((r,i)=><fieldset key={i} style={{border:`1px solid ${C.line}`,borderRadius:14,padding:12,display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,margin:0}}>
-   <label style={{fontSize:12,color:C.quiet}}>Ticker<input id={'sym'+i} style={field} value={r.symbol} onChange={e=>set(i,'symbol',e.target.value.toUpperCase().trim())}/></label>
-   <label style={{fontSize:12,color:C.quiet}}>Name<input id={'name'+i} style={field} value={r.name} onChange={e=>set(i,'name',e.target.value)}/></label>
-   <label style={{fontSize:12,color:C.quiet}}>Units<input id={'units'+i} style={field} inputMode="decimal" value={String(r.units)} onChange={e=>set(i,'units',e.target.value)}/></label>
-   <label style={{fontSize:12,color:C.quiet}}>Value £ (fallback)<input id={'man'+i} style={field} inputMode="decimal" value={r.manual==null?'':String(r.manual)} onChange={e=>set(i,'manual',e.target.value===''?undefined:e.target.value)}/></label>
-   <label style={{fontSize:12,color:C.quiet,gridColumn:'1 / -1',display:'flex',alignItems:'center',gap:8}}><input id={'core'+i} type="checkbox" checked={r.role==='core'} onChange={e=>set(i,'role',e.target.checked?'core':'idea')} style={{width:22,height:22}}/>This is my core fund</label>
-   <button onClick={()=>setRows(rows.filter((_,n)=>n!==i))} style={{...btn(false),gridColumn:'1 / -1'}}>Remove</button>
-  </fieldset>)}
-  <button onClick={()=>setRows([...rows,{symbol:'',name:'',units:0,role:'idea'}])} style={btn(false)}>Add a holding</button>
-  <div style={{display:'flex',gap:10}}>
+ return <main style={{maxWidth:480,margin:'0 auto',minHeight:'100vh',padding:'20px 16px 40px',boxSizing:'border-box',background:C.bg,color:C.ink,fontFamily:FONT}}>
+  <h1 style={{margin:0,fontSize:26,fontWeight:800}}>Your holdings</h1>
+  <p style={{fontSize:13.5,color:C.sub,lineHeight:1.45}}>Saved on this phone only. Units are the number of shares your broker shows. Value is only used when the app has no price.</p>
+  {rows.map((r,i)=><div key={i} style={{...card,marginTop:12,display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+   <label style={{fontSize:12,color:C.sub}}>Ticker<input id={'sym'+i} style={field} value={r.symbol} onChange={e=>set(i,'symbol',e.target.value.toUpperCase().trim())}/></label>
+   <label style={{fontSize:12,color:C.sub}}>Name<input id={'name'+i} style={field} value={r.name} onChange={e=>set(i,'name',e.target.value)}/></label>
+   <label style={{fontSize:12,color:C.sub}}>Units<input id={'units'+i} style={field} inputMode="decimal" value={String(r.units)} onChange={e=>set(i,'units',e.target.value)}/></label>
+   <label style={{fontSize:12,color:C.sub}}>Value £ (fallback)<input id={'man'+i} style={field} inputMode="decimal" value={r.manual==null?'':String(r.manual)} onChange={e=>set(i,'manual',e.target.value===''?undefined:e.target.value)}/></label>
+   <label style={{fontSize:13,gridColumn:'1 / -1',display:'flex',alignItems:'center',gap:10,minHeight:44}}><input id={'core'+i} type="checkbox" checked={r.role==='core'} onChange={e=>set(i,'role',e.target.checked?'core':'idea')} style={{width:22,height:22,accentColor:C.blue}}/>This is my core fund</label>
+   <button onClick={()=>setRows(rows.filter((_,n)=>n!==i))} style={{...btn(false),gridColumn:'1 / -1',color:C.red}}>Remove</button>
+  </div>)}
+  <button onClick={()=>setRows([...rows,{symbol:'',name:'',units:0,role:'idea'}])} style={{...btn(false),width:'100%',marginTop:12}}>Add a holding</button>
+  <div style={{display:'flex',gap:10,marginTop:16}}>
    <button onClick={()=>onDone({...h,positions:rows.filter(r=>r.symbol).map(r=>{const old=h.positions.find(o=>o.symbol===r.symbol);const m=r.manual==null||r.manual===''?undefined:Number(r.manual)||0;return {...r,units:Number(r.units)||0,manual:m,ref:old&&Number(old.manual)===m?old.ref:undefined}})})} style={{...btn(true),flex:2}}>Save</button>
    <button onClick={()=>onDone(null)} style={{...btn(false),flex:1}}>Cancel</button>
   </div>
  </main>
 }
 
-
-// ---------- insight cards: headline (insight), detail (why), for you, base rate ----------
-const TONE:any={calm:C.green,watch:'#C9A97A',stress:C.rust}
-function InsightCard({c,tone,label}:{c:any,tone?:string,label?:string}){
- return <div style={{borderTop:`1px solid ${C.line}`,padding:'10px 0',display:'flex',flexDirection:'column',gap:3}}>
-  {label&&<span style={{fontSize:11.5,fontWeight:600,color:tone||C.quiet}}>{label}</span>}
-  {c.headline&&<span style={{fontSize:14.5,fontWeight:600,lineHeight:1.3}}>{c.headline}</span>}
-  {c.detail&&<span style={{fontSize:12.5,color:C.quiet,lineHeight:1.35}}>{c.detail}</span>}
-  {c.for_you&&<span style={{fontSize:12.5,color:C.soft,lineHeight:1.35}}><b style={{fontWeight:600}}>For you:</b> {c.for_you}</span>}
-  {c.base_rate&&<span style={{fontSize:11.5,color:C.quiet,lineHeight:1.35}}>History: {c.base_rate}</span>}
- </div>
-}
-
-function Radar({cards}:{cards:any[]}){
- if(!cards?.length)return null
- const loud=cards.filter(c=>c.state!=='calm')
- return <section style={{marginTop:22,display:'flex',flexDirection:'column',gap:8}}>
-  <h2 style={{margin:0,fontSize:16,fontWeight:700}}>{loud.length?`Market radar: ${loud.length} of ${cards.length} gauges need a look.`:'Market radar: all gauges calm.'}</h2>
-  <div style={{display:'grid',gridTemplateColumns:`repeat(${cards.length},minmax(0,1fr))`,gap:6}}>
-   {cards.map(c=><div key={c.key} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
-    <span aria-hidden="true" style={{width:14,height:14,borderRadius:7,background:TONE[c.state]}}/>
-    <span style={{fontSize:11,color:C.quiet}}>{c.name}</span>
-    <span style={{position:'absolute',left:-9999}}>{c.state}</span>
-   </div>)}
-  </div>
-  {loud.filter(c=>c.state==='stress').map(c=><InsightCard key={c.key} c={c} tone={TONE[c.state]} label={`${c.name} · warning`}/>)}
-  {loud.filter(c=>c.state==='watch').map(c=><details key={c.key} style={{borderTop:`1px solid ${C.line}`,padding:'8px 0'}}>
-   <summary style={{cursor:'pointer',fontSize:13.5,minHeight:28,listStylePosition:'outside'}}><span style={{color:TONE.watch,fontWeight:600}}>{c.name}:</span> {c.headline}</summary>
-   <div style={{marginTop:4}}><InsightCard c={{...c,headline:''}}/></div>
-  </details>)}
- </section>
-}
-
-function Shift({s}:{s:any}){
- if(!s)return null
- return <section style={{marginTop:14,border:`1.5px solid ${C.rust}`,borderRadius:18,padding:'6px 16px 8px'}}>
-  <InsightCard c={s} tone={C.rust} label="Several gauges at once"/>
- </section>
-}
-
-const dayWord=(d:string)=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'})
-function Ahead({cards}:{cards:any[]}){
- if(!cards.length)return null
- return <section style={{marginTop:22,display:'flex',flexDirection:'column'}}>
-  <h2 style={{margin:'0 0 2px',fontSize:16,fontWeight:700}}>Week ahead</h2>
-  {cards.map((c,n)=><InsightCard key={n} c={c} label={c.mine?'Yours':undefined} tone={C.gold}/>)}
- </section>
-}
-
-// Personalise with the holdings on this phone (never sent anywhere).
-function personalise(today:any,h:Holdings){
- const mine=new Map(h.positions.filter(p=>p.role!=='core').map(p=>[p.symbol.toUpperCase(),p.name||p.symbol]))
- const own=(syms:any)=>(syms||[]).some((x:string)=>mine.has(String(x).toUpperCase()))
- const recent=(today?.recent||[]).map((c:any)=>own(c.symbols)?{...c,for_you:'You own this. Results can move it a lot. Check the news before deciding anything.'}:c)
- const moves=(today?.happening||[]).map((i:any)=>{
-  const s=i.facts?.sym;if(s&&mine.has(String(s).toUpperCase()))return {...i,for_you:'You own this. Check the news before deciding anything.'}
-  return i})
- const items=[...moves.filter((i:any)=>i.facts?.kind==='market'),...recent.map((c:any)=>({...c,facts:{kind:c.kind==='economy'?'results':'results'}})),...moves.filter((i:any)=>i.facts?.kind!=='market')].slice(0,4)
- const yours=(today?.earnings_calendar||[]).filter(([s]:[string,string])=>mine.has(s.toUpperCase())).map(([s,d]:[string,string])=>({
-  mine:true,date:d,headline:`${mine.get(s.toUpperCase())} reports results ${dayWord(d)}.`,detail:'Results days often bring bigger moves than usual.',
-  for_you:'You own this. No action needed; just expect a bigger swing.'}))
- const ahead=[...yours,...(today?.ahead||[]).filter((c:any)=>!(c.kind==='earnings'&&own(c.symbols)&&c.symbols.length===1))].slice(0,4)
- return {items,ahead}
-}
-
-function LiveStrip({live}:{live:any}){
- const q=live?.quotes?.VT
- if(!q?.price||!q.prev_close)return null
- const chg=q.price/q.prev_close-1,t=live.updated?new Date(live.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}):''
- return <div style={{marginTop:10,display:'flex',alignItems:'center',gap:8,fontSize:12.5,color:C.quiet}}>
-  <span aria-hidden="true" style={{width:8,height:8,borderRadius:4,background:chg>=0?C.green:C.rust}}/>
-  <span>Global shares {chg>=0?'+':'−'}{pct(chg)} since last close · updated {t}. Today's call is made at the close.</span>
- </div>
-}
-
+// ===== App shell with bottom tabs =====
+const TABS=[['today','Today','home'],['market','Market','market'],['events','Events','events'],['portfolio','Portfolio','wallet']]
 function App(){
  const [today,setToday]=useState<any>(null),[live,setLive]=useState<any>(null),[err,setErr]=useState(false)
  const [h,setH]=useState<Holdings>(()=>{const x=fromHash();if(x){save(x);return x}return load()})
  const [editing,setEditing]=useState(false)
+ const [tab,setTab]=useState<string>(()=>{const t=location.hash.slice(1);return TABS.some(x=>x[0]===t)?t:'today'})
+ const go=(t:string)=>{setTab(t);try{history.replaceState(null,'','#'+t)}catch{};window.scrollTo(0,0)}
  useEffect(()=>{
   const get=(f:string)=>fetch(f+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null)
   const tick=()=>{get('today.json').then(x=>x?setToday(x):setErr(true)).catch(()=>setErr(true));get('live.json').then(setLive).catch(()=>{})}
@@ -204,16 +337,35 @@ function App(){
  },[])
  useEffect(()=>{if(!today)return;const x=stamp(h,live,today);if(x!==h){save(x);setH(x)}},[today,live,h])
  if(editing)return <Editor h={h} onDone={x=>{if(x){save(x);setH(x)}setEditing(false)}}/>
- if(!today)return <main style={{minHeight:'100vh',background:C.ground,color:C.ink,fontFamily:FONT,padding:24}}>{err?"Today's call isn't ready yet. It appears after the first evening run.":'Loading…'}</main>
- const p=personalise(today,h)
+ const shell={maxWidth:480,margin:'0 auto',minHeight:'100vh',boxSizing:'border-box' as const,padding:'12px 16px calc(96px + env(safe-area-inset-bottom))',background:C.bg,color:C.ink,fontFamily:FONT}
+ if(!today)return <main style={shell}><div style={{...card,marginTop:20,color:C.sub}}>{err?"Today's call isn't ready yet. It appears after the evening run.":'Loading…'}</div></main>
+ const pf=portfolio(h,live,today),p=personalise(today,h)
  const age=(Date.now()-Date.parse(today.as_of_close+'T21:00:00Z'))/864e5
  const stale=age>(new Date().getUTCDay()===1?3.6:1.6)
- const banner=stale?<div role="status" style={{marginTop:10,padding:'8px 12px',borderRadius:10,background:C.deep,border:`1px solid ${C.line}`,fontSize:12.5,color:C.soft}}>The latest update is from {new Date(today.as_of_close+'T12:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}. Prices may be out of date.</div>:null
- return <BriefView d={today} itemsOverride={p.items} liveSlot={<>{banner}<LiveStrip live={live}/></>}
-  shiftSlot={<Shift s={today.shift}/>} radarSlot={<Radar cards={today.radar||[]}/>} aheadSlot={<Ahead cards={p.ahead}/>}
-  planSlot={<Plan h={h} live={live} today={today} onEdit={()=>setEditing(true)}/>}/>
+ const t=live?.updated?new Date(live.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}):null
+ return <main style={shell}>
+  <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',minHeight:44}}>
+   <span style={{display:'inline-flex',alignItems:'center',gap:8,fontWeight:800,fontSize:18}}><span style={{width:28,height:28,borderRadius:8,background:C.blue,display:'inline-flex',alignItems:'center',justifyContent:'center'}}><Icon n="spark" size={16} color="#fff" sw={2.4}/></span>Signal Brief</span>
+   {t&&<span style={{fontSize:12,color:C.sub,display:'inline-flex',alignItems:'center',gap:6}}><span style={{width:7,height:7,borderRadius:4,background:C.green}}/>Live {t}</span>}
+  </header>
+  {stale&&<div role="status" style={{...card,marginTop:8,padding:12,fontSize:13,color:C.amber}}>Latest update is from {longDate(today.as_of_close)}. Prices may be out of date.</div>}
+  <div style={{marginTop:10}}>
+   {tab==='today'&&<TodayTab d={today} live={live} pf={pf} items={p.items} ahead={p.ahead} go={go}/>}
+   {tab==='market'&&<MarketTab d={today}/>}
+   {tab==='events'&&<EventsTab d={today} ahead={p.ahead}/>}
+   {tab==='portfolio'&&<PortfolioTab h={h} pf={pf} d={today} onEdit={()=>setEditing(true)}/>}
+  </div>
+  <p style={{fontSize:11.5,color:C.sub,lineHeight:1.45,margin:'24px 4px 0'}}>Information, not personal advice. Past results don't predict future returns. Prices are delayed.</p>
+  <nav style={{position:'fixed',left:0,right:0,bottom:0,background:'rgba(11,13,18,.94)',backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)',borderTop:`1px solid ${C.line}`,paddingBottom:'env(safe-area-inset-bottom)'}}>
+   <div style={{maxWidth:480,margin:'0 auto',display:'grid',gridTemplateColumns:'repeat(4,1fr)'}}>
+    {TABS.map(([k,label,ic])=><button key={k} onClick={()=>go(k)} aria-current={tab===k?'page':undefined}
+     style={{minHeight:60,border:0,background:'none',color:tab===k?C.blue:C.sub,font:'inherit',fontSize:11.5,fontWeight:600,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:4,cursor:'pointer'}}>
+     <Icon n={ic} size={22}/>{label}</button>)}
+   </div>
+  </nav>
+ </main>
 }
 
 document.body.style.margin='0'
-document.body.style.background=C.ground
+document.body.style.background=C.bg
 createRoot(document.getElementById('root')!).render(<App/>)
