@@ -631,7 +631,7 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
     <div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:C.sub}}><span>${p.low52}</span><span>${p.high52}</span></div>
    </div>}</>}
    {p?.ai&&<>{head('The pitch')}<div style={card}>
-    <span style={{fontSize:12,fontWeight:700,color:p.ai.verdict==='Avoid'?C.red:p.ai.verdict==='Pure gamble'?C.amber:C.green,background:'#ffffff10',borderRadius:99,padding:'3px 10px'}}>{p.ai.verdict}</span>
+    {p.ai.verdict&&<span style={{fontSize:12,fontWeight:700,color:p.ai.verdict==='Avoid'?C.red:p.ai.verdict==='Pure gamble'?C.amber:C.green,background:'#ffffff10',borderRadius:99,padding:'3px 10px'}}>{p.ai.verdict}</span>}
     {p.ai.pitch&&<p style={{fontSize:14.5,lineHeight:1.5,margin:'10px 0 0'}}>{p.ai.pitch}</p>}
     {p.ai.upside&&<p style={{fontSize:14,lineHeight:1.5,margin:'8px 0 0'}}><b>Upside: </b>{p.ai.upside}</p>}
     {(p.ai.risks||[]).length>0&&<div style={{marginTop:8}}><b style={{fontSize:14}}>Risks</b><ul style={{margin:'4px 0 0',paddingLeft:18,fontSize:14,lineHeight:1.5}}>{p.ai.risks.map((r:string,k:number)=><li key={k}>{r}</li>)}</ul></div>}
