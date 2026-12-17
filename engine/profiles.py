@@ -107,7 +107,8 @@ def trial_quotes(text, k=3):
     for s in re.split(r"(?<=[.!?])\s+|\n", re.sub(r"[ \t\r\f\v]+", " ", text or "")):
         s = s.strip()
         if (re.search(keys, s, re.I) and 40 < len(s) < 360 and s not in out
-                and not re.search(r"\b(I|we) (look forward|are (excited|pleased|thrilled))", s, re.I)):
+                and not re.search(r"\b(I|we) (look forward|am|are (excited|pleased|thrilled))|\bsaid\b", s, re.I)):
+            s = re.sub(r"^(Document\s+)?Exhibit\s+99\.\d\s*", "", s)
             out.append(s.strip())
         if len(out) >= k:
             break

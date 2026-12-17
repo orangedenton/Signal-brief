@@ -112,7 +112,7 @@ def fda(day, scr, horizon=21):
     url = ("https://efts.sec.gov/LATEST/search-index?q=%22PDUFA%22&forms=8-K,10-Q,10-K"
            f"&dateRange=custom&startdt={start}&enddt={day}")
     hits = json.loads(_sec_get(url))["hits"]["hits"]
-    found = {}
+    found, latest = {}, {}
     for h in hits[:60]:
         src = h["_source"]
         m = re.search(r"\(([A-Z]{1,5})\)", " ".join(src.get("display_names") or []))
@@ -128,14 +128,22 @@ def fda(day, scr, horizon=21):
             text = re.sub(r"<[^>]+>", " ", _sec_get(doc))
         except Exception:
             continue
+        dates = []
         for mm in re.finditer(r"PDUFA[^.]{0,160}?((?:" + MONTHS + r")\s+\d{1,2},\s+20\d\d)", text):
             try:
-                when = datetime.strptime(mm.group(1).replace("  ", " "), "%B %d, %Y").date()
+                dates.append(datetime.strptime(mm.group(1).replace("  ", " "), "%B %d, %Y").date())
             except ValueError:
                 continue
-            ahead = (when - date.fromisoformat(day)).days
-            if 0 < ahead <= horizon and (sym not in found or when < found[sym]["when"]):
-                found[sym] = {"when": when, "doc": doc, "filed": src.get("file_date")}
+        future = [w for w in dates if w > date.fromisoformat(day)]
+        if not future:
+            continue
+        filed = src.get("file_date") or ""
+        # the company's most recent filing wins: dates get moved, and old filings go stale
+        if sym not in latest or filed > latest[sym]["filed"]:
+            latest[sym] = {"when": min(future), "doc": doc, "filed": filed}
+    for sym, f in latest.items():
+        if 0 < (f["when"] - date.fromisoformat(day)).days <= horizon:
+            found[sym] = f
     ideas = []
     for sym, f in sorted(found.items(), key=lambda x: x[1]["when"])[:2]:
         r = scr[sym]
