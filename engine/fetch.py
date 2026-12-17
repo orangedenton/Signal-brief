@@ -68,7 +68,50 @@ def _nasdaq_rows(sym):
         d = datetime.strptime(r["date"], "%m/%d/%Y").date().isoformat()
         p = num(r["close"])
         out.append([d, p, int(num(r["volume"])) if r.get("volume") not in (None, "N/A") else 0, p])
-    return sorted(out), "USD"
+    out.sort()
+    # Nasdaq's history only gains today's bar overnight; the quote page has the official close sooner.
+    if out and out[-1][0] < last_us_session():
+        try:
+            c = _nasdaq_close(sym)
+            if c and c[0] > out[-1][0]:
+                out.append([c[0], c[1], c[2], c[1]])
+        except Exception:
+            pass
+    return out, "USD"
+
+
+def last_us_session():
+    """Date of the latest weekday whose 4pm New York close has passed (holidays are caught later)."""
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo("America/New_York"))
+    d = now.date() if now.hour >= 16 else now.date() - timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
+def _closed_part(data):
+    """The regular-session close from a Nasdaq info payload, if the market has closed."""
+    for part in (data.get("secondaryData") or {}, data.get("primaryData") or {}):
+        ts = str(part.get("lastTradeTimestamp") or "")
+        if ts.startswith("Closed at") and part.get("lastSalePrice"):
+            return part, datetime.strptime(ts.replace("Closed at ", "").split(" 4:")[0].strip(), "%b %d, %Y").date().isoformat()
+    return None, None
+
+
+def _nasdaq_close(sym):
+    cls = "etf" if sym in ("VT",) else "stocks"
+    data = get_json(f"https://api.nasdaq.com/api/quote/{sym}/info?assetclass={cls}")["data"]
+    part, day = _closed_part(data)
+    if not part:
+        return None
+    num = lambda x: float(str(x).replace("$", "").replace(",", "").replace("+", ""))  # noqa: E731
+    vol = (data.get("primaryData") or {}).get("volume") or 0
+    try:
+        vol = int(num(vol))
+    except ValueError:
+        vol = 0
+    return day, num(part["lastSalePrice"]), vol
 
 
 def _cboe_rows(sym):
@@ -120,7 +163,9 @@ def history(symbols, workers=4):
 
 def _nasdaq_quote(s):
     cls = "etf" if s in ("VT",) else "stocks"
-    d = get_json(f"https://api.nasdaq.com/api/quote/{s}/info?assetclass={cls}")["data"]["primaryData"]
+    data = get_json(f"https://api.nasdaq.com/api/quote/{s}/info?assetclass={cls}")["data"]
+    closed, _ = _closed_part(data)
+    d = closed or data["primaryData"]  # after the close, show the official close, not thin after-hours trades
     num = lambda x: float(str(x).replace("$", "").replace(",", "").replace("+", ""))  # noqa: E731
     price, chg = num(d["lastSalePrice"]), num(d.get("netChange") or 0)
     return {"price": price, "prev_close": price - chg, "currency": "USD",
