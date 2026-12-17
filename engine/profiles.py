@@ -100,10 +100,12 @@ def sec_industry(sym):
 def trial_quotes(text, k=3):
     """Sentences about trials and the FDA, quoted from the company's own filing."""
     import html
-    text = html.unescape(text or "").replace("\u2022", " ")
+    text = html.unescape(text or "").replace("\u2022", "\n")
+    text = re.sub(r"([.!?][\u201d\"\u2019])\s+", r"\1\n", text)
     keys = r"primary endpoint|statistically significant|p\s*[<=]|Phase 3|Phase III|met its|did not meet|advisory committee|complete response|NDA|BLA|PDUFA"
     out = []
-    for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text or "")):
+    for s in re.split(r"(?<=[.!?])\s+|\n", re.sub(r"[ \t\r\f\v]+", " ", text or "")):
+        s = s.strip()
         if (re.search(keys, s, re.I) and 40 < len(s) < 360 and s not in out
                 and not re.search(r"\b(I|we) (look forward|are (excited|pleased|thrilled))", s, re.I)):
             out.append(s.strip())
