@@ -33,6 +33,13 @@ jobs:
         run: python engine/live.py site
       - uses: actions/cache/save@v4
         with: {path: alert_state, key: "alerts-${{ github.run_id }}"}
+      - name: Portfolio from Trading 212 (read-only, encrypted)
+        continue-on-error: true
+        env:
+          T212_API_KEY: ${{ secrets.T212_API_KEY }}
+          T212_API_SECRET: ${{ secrets.T212_API_SECRET }}
+          SB_VAULT_KEY: ${{ secrets.SB_VAULT_KEY }}
+        run: pip install -q cryptography && python engine/t212.py site
       - run: python engine/build_site.py site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

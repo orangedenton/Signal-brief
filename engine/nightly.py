@@ -161,12 +161,15 @@ def company_sheets(P, t, out, errs, limit=18):
             except Exception as e:
                 errs.append(f"trial {sym}: {str(e)[:50]}")
         if idea or len(sheets) < 8:  # AI write-ups: wild cards first, then the next few companies shown
+            wild_idea = bool(idea)
             idea = idea or {"headline": f"{p.get('name') or sym} is mentioned in today's app."}
             try:
                 facts = {k: p.get(k) for k in ("about", "official_industry", "cap", "price", "high52", "low52", "analysts",
                                                 "financials", "trial")}
                 facts["headlines"] = [x["title"] for x in p.get("news", [])]
                 ai = profiles.ai_research(sym, p.get("name") or sym, idea["headline"], facts)
+                if ai and not wild_idea:
+                    ai.pop("verdict", None)  # gamble verdicts are only for wild-card bets, not big companies
                 if ai:
                     p["ai"] = ai
             except Exception as e:

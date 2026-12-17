@@ -46,6 +46,13 @@ jobs:
           WATCH: ${{ vars.WATCH || 'GOOGL,ASTS,ANT' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/nightly.py --fetch
+      - name: Portfolio from Trading 212 (read-only, encrypted)
+        continue-on-error: true
+        env:
+          T212_API_KEY: ${{ secrets.T212_API_KEY }}
+          T212_API_SECRET: ${{ secrets.T212_API_SECRET }}
+          SB_VAULT_KEY: ${{ secrets.SB_VAULT_KEY }}
+        run: pip install -q cryptography && python engine/t212.py site --daily
       - name: Save the record
         run: |
           git config user.name "signal-brief-bot"

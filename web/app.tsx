@@ -41,6 +41,10 @@ const P:any={
  dice:['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z','M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01'],
  flame:['M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z'],
  pill:['M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7z','M8.5 8.5l7 7'],
+ target:['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z','M12 12h.01'],
+ link:['M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7','M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'],
+ lock:['M5 11h14v10H5z','M8 11V7a4 4 0 0 1 8 0v4'],
+ copy:['M9 9h11v11H9z','M5 15H4V4h11v1'],
 }
 function Icon({n,size=20,color='currentColor',sw=2}:{n:string,size?:number,color?:string,sw?:number}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{(P[n]||[]).map((d:string,i:number)=><path key={i} d={d}/>)}</svg>
@@ -74,15 +78,88 @@ function value(p:Pos,live:any,today:any){
  return p.manual!=null?{v:Number(p.manual),chg:null,src:'As entered'}:{v:0,chg:null,src:'Needs a value: tap Edit holdings'}
 }
 function stamp(h:Holdings,live:any,today:any){const now=vtGbp(live,today);if(!now||!h.positions.some(p=>p.manual!=null&&!p.ref))return h;return {...h,positions:h.positions.map(p=>p.manual!=null&&!p.ref?{...p,ref:now}:p)}}
-function portfolio(h:Holdings,live:any,today:any){
- const rows=h.positions.map(p=>({p,...value(p,live,today)}))
- const total=rows.reduce((a,r)=>a+r.v,0)
- const core=rows.filter(r=>r.p.role==='core').reduce((a,r)=>a+r.v,0)
- const cw=total?core/total:0,off=h.coreTarget-cw,ok=Math.abs(off)<=.05
- const day=rows.reduce((a,r)=>a+(r.chg!=null?r.v-r.v/(1+r.chg):0),0)
- return {rows,total,cw,ok,over:total>0&&1-cw>h.sleeveCap,day,
-  action:ok?'Nothing due.':off>0?'Put your next top-ups into your core fund.':'Put your next top-ups into ideas or cash.'}
+// ===== Trading 212 link: encrypted on GitHub, unlocked only on this phone =====
+const VKEY='sb.vault.v1'
+const REPO='https://github.com/orangedenton/Signal-brief'
+const b64u=(b:Uint8Array)=>btoa(String.fromCharCode(...Array.from(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+const unb64u=(s:string)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))
+const vaultKey=()=>{try{return localStorage.getItem(VKEY)||''}catch{return ''}}
+function makeVaultKey(){let k=vaultKey();if(!k){k=b64u(crypto.getRandomValues(new Uint8Array(32)));try{localStorage.setItem(VKEY,k)}catch{}}return k}
+function keyFromHash(){const m=location.hash.match(/^#k=([A-Za-z0-9_-]{43})$/);if(!m)return;try{localStorage.setItem(VKEY,m[1]);history.replaceState(null,'',location.pathname+'#portfolio')}catch{}}
+async function openVault(box:any,k:string){
+ const key=await crypto.subtle.importKey('raw',unb64u(k),'AES-GCM',false,['decrypt'])
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(box.iv)},key,unb64u(box.ct))
+ return JSON.parse(new TextDecoder().decode(pt))
 }
+
+// ===== One portfolio model, whether it came from Trading 212 or was typed in =====
+type Line={sym:string,name:string,role:'core'|'idea'|'wild',v:number,cost:number|null,chg:number|null,src:string}
+const wildSyms=()=>new Set<string>((loadW().bets||[]).map((b:any)=>String(b.symbol).toUpperCase()))
+const dayChg=(s:string,live:any)=>{const q=live?.quotes?.[yahoo(s)];return q?.price&&q?.prev_close?q.price/q.prev_close-1:null}
+function fromT212(a:any,h:Holdings,live:any){
+ const core=new Set(h.positions.filter(p=>p.role==='core').map(p=>p.symbol.toUpperCase())),wild=wildSyms()
+ const rows:Line[]=(a.positions||[]).map((p:any)=>{const s=String(p.symbol).toUpperCase()
+  return {sym:s,name:p.name||s,role:p.role==='core'||core.has(s)?'core':wild.has(s)?'wild':'idea',v:+p.value||0,cost:p.cost!=null?+p.cost:null,chg:dayChg(s,live),src:'Trading 212'}})
+ return model(rows,+a.cash||0,h,a)
+}
+function fromManual(h:Holdings,live:any,today:any){
+ const wild=wildSyms()
+ const rows:Line[]=h.positions.map(p=>{const x=value(p,live,today),s=p.symbol.toUpperCase()
+  return {sym:s,name:p.name||s,role:p.role==='core'?'core':wild.has(s)?'wild':'idea',v:x.v,cost:null,chg:x.chg,src:x.src}})
+ return model(rows,0,h,null)
+}
+function asHoldings(a:any,h:Holdings):Holdings{
+ if(!a)return h
+ const core=new Set(h.positions.filter(p=>p.role==='core').map(p=>p.symbol.toUpperCase()))
+ return {...h,positions:(a.positions||[]).map((p:any)=>({symbol:p.symbol,name:p.name,units:p.units,role:p.role==='core'||core.has(String(p.symbol).toUpperCase())?'core':'idea'}))}
+}
+function model(rows:Line[],cash:number,h:Holdings,a:any){
+ rows=[...rows].sort((x,y)=>y.v-x.v)
+ const sum=(f:(r:Line)=>boolean)=>rows.filter(f).reduce((s,r)=>s+r.v,0)
+ const inv=sum(()=>true),total=inv+cash,core=sum(r=>r.role==='core'),wild=sum(r=>r.role==='wild'),ideas=sum(r=>r.role==='idea')
+ const cw=total?core/total:0
+ const day=rows.reduce((s,r)=>s+(r.chg!=null?r.v-r.v/(1+r.chg):0),0)
+ const costOf=(f:(r:Line)=>boolean)=>{const rs=rows.filter(f);return rs.length&&rs.every(r=>r.cost!=null)?{v:rs.reduce((s,r)=>s+r.v,0),c:rs.reduce((s,r)=>s+(r.cost as number),0)}:null}
+ const all=costOf(()=>true),cg=costOf(r=>r.role==='core'),ig=costOf(r=>r.role!=='core')
+ return {rows,cash,total,inv,core,ideas,wild,cw,ok:Math.abs(h.coreTarget-cw)<=.05,day,
+  gain:all?all.v-all.c:null,gainPct:all&&all.c?all.v/all.c-1:null,
+  coreRet:cg&&cg.c?cg.v/cg.c-1:null,ideaRet:ig&&ig.c?ig.v/ig.c-1:null,
+  linked:!!a,updated:a?.updated||null,history:(a?.history||[]) as any[]}
+}
+
+// ===== The plan check: what's off, and the next steps that fix it without selling =====
+const pc=(x:number)=>Math.round(x*100)+'%'
+function planSteps(pf:any,h:Holdings,ahead:any[]){
+ const T=pf.total,steps:any[]=[]
+ if(!T)return {tone:C.sub,head:'',why:'',steps}
+ const coreRow=pf.rows.find((r:Line)=>r.role==='core'),coreName=coreRow?.sym||'your core fund'
+ const gap=h.coreTarget-pf.cw,need=gap>0?(h.coreTarget*T-pf.core)/(1-h.coreTarget):0
+ const big=pf.rows.filter((r:Line)=>r.role!=='core'&&r.v/T>.1)[0]
+ if(pf.cash>=Math.max(20,T*.05))steps.push({icon:'wallet',tone:C.blue,
+  title:`Invest the ${gbp(pf.cash)} waiting in cash`,
+  detail:gap>0?`The plan puts it into ${coreName}. That lifts your core from ${pc(pf.cw)} to ${pc((pf.core+pf.cash)/T)}.`:`Your core is on target, so ${coreName} or an idea you already hold both fit the plan.`,
+  forYou:'Uninvested cash is a decision too. Small, regular buys of the core fund keep it simple.'})
+ if(gap>.05)steps.push({icon:'target',tone:C.amber,
+  title:`Send every top-up to ${coreName} for now`,
+  detail:`Your core fund is ${pc(pf.cw)} of your money; the plan is ${pc(h.coreTarget)}. About £${Math.round(need).toLocaleString('en-GB')} of new money into ${coreName} gets you there. No need to sell anything.`,
+  forYou:'New money fixes the balance slowly, without selling or timing the market.',open:coreRow?{sym:coreRow.sym}:undefined})
+ else if(gap<-.05)steps.push({icon:'target',tone:C.blue,title:'Your core is above target',
+  detail:`Core is ${pc(pf.cw)}; the plan is ${pc(h.coreTarget)}. Top-ups can go to ideas, as long as they stay within ${pc(1-h.coreTarget)}.`,forYou:'Nothing to sell. Just a bit more freedom for new ideas.'})
+ if(big)steps.push({icon:'alert',tone:C.amber,title:`Don't add to ${big.name} for now`,
+  detail:`It's ${pc(big.v/T)} of everything you own. One company that size can swing your whole portfolio.`,
+  forYou:'Keeping it is fine. Let new money go elsewhere until it falls under 10%.',open:{sym:big.sym}})
+ for(const r of pf.rows as Line[])if(r.role!=='core'&&r.cost&&r.v/r.cost-1<=-.25)steps.push({icon:'down',tone:C.red,
+  title:`Re-check why you own ${r.name}`,detail:`It's ${pct(1-r.v/r.cost)} below what you paid.`,
+  forYou:'One question: would you buy it today at this price? Tap for the news and numbers.',open:{sym:r.sym}})
+ const soon=(ahead||[]).filter((x:any)=>x.mine&&x.kind==='earnings'&&x.date&&(Date.parse(x.date)-Date.now())/864e5<=14)
+ for(const x of soon)steps.push({icon:'events',tone:C.blue,title:x.headline,detail:x.detail,forYou:x.for_you,open:{sym:x.sym}})
+ const off=gap>.05||!!big
+ return {tone:off?C.amber:C.green,steps,
+  head:off?'Your plan is off balance':'Your plan is on track',
+  why:off?(gap>.05?`Core fund ${pc(pf.cw)} vs ${pc(h.coreTarget)} target. The fix is where new money goes, not selling.`:`${big.name} is ${pc(big.v/T)} of your money: more than one idea should be.`)
+   :'Core fund near target and no single idea too big. Keep topping up as usual.'}
+}
+
 function personalise(today:any,h:Holdings){
  const mine=new Map(h.positions.filter(p=>p.role!=='core').map(p=>[p.symbol.toUpperCase(),p.name||p.symbol]))
  const own=(syms:any)=>(syms||[]).some((x:string)=>mine.has(String(x).toUpperCase()))
@@ -288,47 +365,143 @@ function EventsTab({d,ahead}:{d:any,ahead:any[]}){
  </>
 }
 
-function PortfolioTab({h,pf,d,onEdit}:{h:Holdings,pf:any,d:any,onEdit:()=>void}){
- if(!h.positions.length)return <div style={card}><div style={{fontSize:18,fontWeight:700}}>Add your holdings</div>
-  <div style={{fontSize:13.5,color:C.sub,margin:'6px 0 14px'}}>They're saved on this phone only.</div><button onClick={onEdit} style={btn(true)}>Add holdings</button></div>
- const t=d.paper_trial
+function Allocation({pf,h}:{pf:any,h:Holdings}){
+ const T=pf.total||1,seg=[['Core fund',pf.core,C.blue],['Ideas',pf.ideas,C.amber],['Wild bets',pf.wild,'#A78BFA'],['Cash',pf.cash,C.grey]].filter(x=>(x[1] as number)>0) as [string,number,string][]
  return <>
-  <div style={card}>
-   <div style={{fontSize:12.5,color:C.sub}}>Total value</div>
-   <div style={{fontSize:34,fontWeight:800,letterSpacing:'-0.02em',marginTop:2}}>{gbp(pf.total)}</div>
-   {pf.day!==0&&<div style={{fontSize:14,fontWeight:600,color:pf.day>=0?C.green:C.red,marginTop:2}}>{pf.day>=0?'+':'−'}{gbp(Math.abs(pf.day))} today</div>}
+  <div style={{display:'flex',height:12,borderRadius:6,overflow:'hidden',background:C.card2,position:'relative',gap:2}}>
+   {seg.map(([k,v,c])=><div key={k} style={{width:(v/T*100)+'%',background:c}}/>)}
+   <div title="Target" style={{position:'absolute',left:`calc(${Math.round(h.coreTarget*100)}% - 1px)`,top:-3,width:2,height:18,background:C.ink}}/>
   </div>
-  <Section title={pf.ok?'Plan on track':'Plan off target'}>
-   <div style={card}>
-    <div style={{display:'flex',height:12,borderRadius:6,overflow:'hidden',background:C.card2,position:'relative'}}>
-     <div style={{width:Math.round(pf.cw*100)+'%',background:C.blue}}/><div style={{flex:1,background:C.amber}}/>
-     <div style={{position:'absolute',left:`calc(${Math.round(h.coreTarget*100)}% - 1px)`,top:-3,width:2,height:18,background:C.ink}}/>
-    </div>
-    <div style={{display:'flex',justifyContent:'space-between',fontSize:12.5,marginTop:8}}>
-     <span><span style={{color:C.blue}}>●</span> Core fund {Math.round(pf.cw*100)}%</span>
-     <span style={{color:C.sub}}>Target {Math.round(h.coreTarget*100)}%</span>
-     <span><span style={{color:C.amber}}>●</span> Ideas {Math.round((1-pf.cw)*100)}%</span>
-    </div>
-    <ForYou text={pf.action+(pf.over?` New ideas paused: single shares are over ${Math.round(h.sleeveCap*100)}%.`:'')}/>
+  <div style={{display:'flex',flexWrap:'wrap',gap:'6px 14px',fontSize:12.5,marginTop:10}}>
+   {seg.map(([k,v,c])=><span key={k}><span style={{color:c}}>●</span> {k} {pc(v/T)}</span>)}
+   <span style={{color:C.sub}}>│ Core target {pc(h.coreTarget)}</span>
+  </div>
+ </>
+}
+function Tile({label,value,sub,tone}:{label:string,value:string,sub?:string,tone?:string}){
+ return <div style={{...card,padding:14}}><div style={{fontSize:12,color:C.sub}}>{label}</div>
+  <div style={{fontSize:19,fontWeight:700,marginTop:4,color:tone||C.ink}}>{value}</div>{sub&&<div style={{fontSize:11.5,color:C.sub,marginTop:2}}>{sub}</div>}</div>
+}
+function PortfolioTab({h,pf,d,ahead,vault,onEdit,onConnect}:{h:Holdings,pf:any,d:any,ahead:any[],vault:string,onEdit:()=>void,onConnect:()=>void}){
+ const t=d.paper_trial
+ if(!pf.rows.length&&!pf.cash)return <>
+  <div style={card}>
+   <Badge n="link" color={C.blue}/>
+   <div style={{fontSize:20,fontWeight:800,marginTop:12}}>Connect your Trading 212 ISA</div>
+   <div style={{fontSize:13.5,color:C.sub,margin:'6px 0 14px',lineHeight:1.45}}>Your holdings, cash and returns update on their own. Read-only: the app can never buy or sell. Only this phone can unlock your numbers.</div>
+   <button onClick={onConnect} style={{...btn(true),width:'100%'}}>Connect Trading 212</button>
+   <button onClick={onEdit} style={{...btn(false),width:'100%',marginTop:10}}>Type holdings in instead</button>
+  </div>
+  {vault==='waiting'&&<Hint>Waiting for the first update from Trading 212. It arrives within 15 minutes on weekdays, or after the evening run.</Hint>}
+ </>
+ const P=planSteps(pf,h,ahead)
+ const hist=pf.history.filter((x:any)=>x.total)
+ const first=hist[0],coreThen=first?.core&&first.total?first.core/first.total:null
+ const upd=pf.updated?new Date(pf.updated).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}):null
+ return <>
+  {!pf.linked&&<button onClick={onConnect} className="row" style={{...card,width:'100%',border:0,color:C.ink,font:'inherit',display:'flex',alignItems:'center',gap:12,marginBottom:12,textAlign:'left',cursor:'pointer'}}>
+   <Icon n="link" color={C.blue}/><span style={{flex:1,fontSize:13.5}}><b>Connect Trading 212</b><br/><span style={{color:C.sub,fontSize:12.5}}>Holdings, cash and returns update on their own.</span></span><Icon n="chev" color={C.sub} size={18}/></button>}
+  <div style={card}>
+   <div style={{fontSize:12.5,color:C.sub}}>Total value{pf.cash>0?' incl. cash':''}</div>
+   <div style={{fontSize:34,fontWeight:800,letterSpacing:'-0.02em',marginTop:2}}>{gbp(pf.total)}</div>
+   <div style={{display:'flex',gap:14,fontSize:14,fontWeight:600,marginTop:2,flexWrap:'wrap'}}>
+    {pf.gain!=null&&<span style={{color:pf.gain>=0?C.green:C.red}}>{pf.gain>=0?'+':'−'}{gbp(Math.abs(pf.gain))} ({sgn(pf.gainPct)}) overall</span>}
+    {pf.day!==0&&<span style={{color:pf.day>=0?C.green:C.red}}>{pf.day>=0?'+':'−'}{gbp(Math.abs(pf.day))} today</span>}
+   </div>
+   {hist.length>1&&<div style={{marginTop:12}}><Spark values={hist.map((x:any)=>x.total)} color={C.blue} h={64}/>
+    <div style={{fontSize:11.5,color:C.sub,display:'flex',justifyContent:'space-between'}}><span>{longDate(hist[0].day)}</span><span>Today</span></div></div>}
+  </div>
+
+  <div style={{...card,marginTop:12,borderLeft:`4px solid ${P.tone}`}}>
+   <div style={{display:'flex',alignItems:'center',gap:10}}><Icon n={P.tone===C.green?'check':'target'} color={P.tone} size={22}/>
+    <div style={{fontSize:18,fontWeight:800}}>{P.head}</div></div>
+   <div style={{fontSize:13.5,color:C.sub,marginTop:6,lineHeight:1.45}}>{P.why}</div>
+   <div style={{marginTop:14}}><Allocation pf={pf} h={h}/></div>
+   {coreThen!=null&&hist.length>1&&<div style={{fontSize:12.5,color:C.sub,marginTop:10}}>Core share {pc(coreThen)} on {longDate(first.day)} → {pc(pf.cw)} now.</div>}
+  </div>
+
+  <Section title={P.steps.length?'Next steps':'Next step'}>
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {P.steps.length?P.steps.slice(0,4).map((s:any,i:number)=><Row key={i} icon={s.icon} tone={s.tone} title={s.title} detail={s.detail} forYou={s.forYou} open={s.open}/>)
+     :<Row icon="check" tone={C.green} title="Nothing to do" detail="Keep your regular top-ups going into the core fund." forYou="Doing nothing on a normal day is the plan working."/>}
    </div>
   </Section>
+
+  {(pf.coreRet!=null&&pf.ideaRet!=null)&&<Section title="Is picking stocks paying off?">
+   <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+    <Tile label="Core fund since bought" value={sgn(pf.coreRet)} tone={pf.coreRet>=0?C.green:C.red}/>
+    <Tile label="Your picks since bought" value={sgn(pf.ideaRet)} tone={pf.ideaRet>=0?C.green:C.red}/>
+   </div>
+   <Hint>{pf.ideaRet>pf.coreRet?'Your picks are ahead of the fund so far. A few years of this would be real evidence; a few months is mostly luck.':'The fund is ahead of your picks so far. That is the usual result, and why most money sits in the core fund.'}</Hint>
+  </Section>}
+
   <Section title="Holdings">
    <div style={{...card,paddingTop:4,paddingBottom:4}}>
-    {pf.rows.map((r:any)=><div key={r.p.symbol} className="row" role="button" tabIndex={0} onClick={()=>openSheet({sym:r.p.symbol})} style={{display:'flex',alignItems:'center',gap:12,padding:'12px 0',cursor:'pointer'}}>
-     <span style={{width:40,height:40,borderRadius:20,background:r.p.role==='core'?C.blue+'33':C.amber+'2a',color:r.p.role==='core'?C.blue:C.amber,display:'inline-flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:13,flex:'none'}}>{(r.p.symbol||'?').slice(0,4)}</span>
-     <div style={{flex:1,minWidth:0}}><div style={{fontSize:15,fontWeight:600,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{r.p.name||r.p.symbol}</div><div style={{fontSize:12,color:C.sub}}>{r.p.role==='core'?'Core fund':'Idea'} · {r.src}</div></div>
-     <div style={{textAlign:'right'}}><div style={{fontSize:15,fontWeight:600}}>{gbp(r.v)}</div>{r.chg!=null&&<div style={{fontSize:12.5,fontWeight:600,color:r.chg>=0?C.green:C.red}}>{sgn(r.chg)}</div>}</div>
-    </div>)}
+    {pf.rows.map((r:Line)=>{const rc:any={core:[C.blue,'Core fund'],idea:[C.amber,'Idea'],wild:['#A78BFA','Wild bet']}[r.role];const g=r.cost?r.v/r.cost-1:null
+     return <div key={r.sym} className="row" role="button" tabIndex={0} onClick={()=>openSheet({sym:r.sym})} style={{display:'flex',alignItems:'center',gap:12,padding:'12px 0',cursor:'pointer'}}>
+     <span style={{width:40,height:40,borderRadius:20,background:rc[0]+'2e',color:rc[0],display:'inline-flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:12,flex:'none'}}>{r.sym.slice(0,4)}</span>
+     <div style={{flex:1,minWidth:0}}><div style={{fontSize:15,fontWeight:600,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{r.name}</div>
+      <div style={{fontSize:12,color:C.sub}}>{rc[1]} · {pc(r.v/(pf.total||1))} of total</div></div>
+     <div style={{textAlign:'right'}}><div style={{fontSize:15,fontWeight:600}}>{gbp(r.v)}</div>
+      {g!=null?<div style={{fontSize:12.5,fontWeight:600,color:g>=0?C.green:C.red}}>{sgn(g)} overall</div>
+       :r.chg!=null?<div style={{fontSize:12.5,fontWeight:600,color:r.chg>=0?C.green:C.red}}>{sgn(r.chg)} today</div>
+       :<div style={{fontSize:12,color:C.sub}}>{r.src}</div>}</div>
+    </div>})}
+    {pf.cash>0&&<div style={{display:'flex',alignItems:'center',gap:12,padding:'12px 0'}}>
+     <span style={{width:40,height:40,borderRadius:20,background:C.grey+'2e',color:C.grey,display:'inline-flex',alignItems:'center',justifyContent:'center',flex:'none'}}><Icon n="wallet" size={18}/></span>
+     <div style={{flex:1}}><div style={{fontSize:15,fontWeight:600}}>Cash</div><div style={{fontSize:12,color:C.sub}}>Waiting to be invested</div></div>
+     <div style={{fontSize:15,fontWeight:600}}>{gbp(pf.cash)}</div></div>}
    </div>
-   <button onClick={onEdit} style={{...btn(false),marginTop:12,width:'100%'}}><Icon n="edit" size={18}/>Edit holdings</button>
   </Section>
+
+  <Section title="Your plan">
+   <div style={{...card,fontSize:13.5,lineHeight:1.55}}>
+    <div><b>{pc(h.coreTarget)} core fund.</b> <span style={{color:C.sub}}>One global fund does the heavy lifting.</span></div>
+    <div><b>Up to {pc(1-h.coreTarget)} ideas.</b> <span style={{color:C.sub}}>No single company above 10% of the total.</span></div>
+    <div><b>Wild bets from fun money only.</b> <span style={{color:C.sub}}>Small stakes, tracked in the Wild card tab.</span></div>
+    <div><b>Fix balance with new money.</b> <span style={{color:C.sub}}>Top-ups go wherever the plan is short. No panic selling.</span></div>
+   </div>
+  </Section>
+
   <Section title="The experiment">
    <div style={card}><Row icon="spark" tone={C.amber} title={t?.status==='running'?`Paper result: £${t.value} vs £${t.fund} in your core fund`:'Starts January 2027'}
     detail="A simple stock-picking rule, tested on paper against your core fund." forYou="No real money. It has to beat the fund for 12 quarters before the app treats it as a real idea." open={{explain:'experiment'}}/></div>
   </Section>
+
+  <div style={{...card,marginTop:20,display:'flex',alignItems:'center',gap:12}}>
+   <Icon n={pf.linked?'lock':'edit'} color={pf.linked?C.green:C.sub}/>
+   <div style={{flex:1,fontSize:13,lineHeight:1.4}}>{pf.linked?<>Linked to Trading 212 (read-only){upd?`, updated ${upd}`:''}.<div style={{color:C.sub,fontSize:12}}>Encrypted; only this phone can read it.</div></>:<>Typed in by hand.<div style={{color:C.sub,fontSize:12}}>Connect Trading 212 to keep it up to date on its own.</div></>}</div>
+   <button onClick={pf.linked?onConnect:onEdit} style={{...btn(false),minHeight:40,padding:'0 14px'}}>{pf.linked?'Settings':'Edit'}</button>
+  </div>
+  {vault==='mismatch'&&<Hint>Trading 212 data is there but this phone can't unlock it. Open Settings and check that SB_VAULT_KEY in GitHub matches this phone's key.</Hint>}
  </>
 }
 
+function Connect({vault,onDone}:{vault:string,onDone:()=>void}){
+ const [k]=useState(()=>makeVaultKey()),[copied,setCopied]=useState('')
+ const copy=(txt:string,what:string)=>{navigator.clipboard?.writeText(txt).then(()=>setCopied(what),()=>setCopied(''))}
+ const step=(n:number,title:string,body:any)=><div style={{...card,marginTop:12,display:'flex',gap:12}}>
+  <span style={{width:28,height:28,borderRadius:14,background:C.blue,color:'#fff',fontWeight:700,fontSize:14,display:'inline-flex',alignItems:'center',justifyContent:'center',flex:'none'}}>{n}</span>
+  <div style={{flex:1,minWidth:0,fontSize:13.5,lineHeight:1.5}}><div style={{fontSize:15.5,fontWeight:700,marginBottom:4}}>{title}</div>{body}</div></div>
+ const code=(s:string)=><code style={{background:C.card2,padding:'2px 6px',borderRadius:6,fontSize:12.5}}>{s}</code>
+ const link=location.origin+location.pathname+'#k='+k
+ return <main style={{maxWidth:480,margin:'0 auto',minHeight:'100vh',padding:'calc(12px + env(safe-area-inset-top)) 16px 40px',boxSizing:'border-box',background:C.bg,color:C.ink,fontFamily:FONT}}>
+  <button onClick={onDone} style={{...btn(false),minHeight:40,padding:'0 14px'}}>‹ Back</button>
+  <h1 style={{margin:'16px 0 4px',fontSize:26,fontWeight:800}}>Connect Trading 212</h1>
+  <p style={{fontSize:13.5,color:C.sub,lineHeight:1.45,margin:0}}>About 3 minutes, once. The key is read-only: it can see your ISA but can't place orders or move money. Your numbers are locked with a key that lives on this phone.</p>
+  {step(1,'Make a read-only key in Trading 212',<>In the Trading 212 app: {code('Settings')} → {code('API (Beta)')} → {code('Generate API key')}. Allow only the reading permissions (account and portfolio). Leave anything about orders switched off. Copy the <b>API key</b> and the <b>secret</b>.</>)}
+  {step(2,'Give them to your app on GitHub',<>Open the link below, signed in to GitHub. Add two secrets, one at a time: name {code('T212_API_KEY')} with the API key, then {code('T212_API_SECRET')} with the secret.
+   <a href={REPO+'/settings/secrets/actions/new'} target="_blank" rel="noopener" style={{...btn(true),marginTop:10,textDecoration:'none',width:'100%',boxSizing:'border-box'}}>Open GitHub secrets</a></>)}
+  {step(3,"Add this phone's lock key",<>One more secret, named {code('SB_VAULT_KEY')}, with this value:
+   <div style={{...field,display:'flex',alignItems:'center',fontSize:12.5,wordBreak:'break-all',padding:'10px 12px',marginTop:8}}>{k}</div>
+   <button onClick={()=>copy(k,'key')} style={{...btn(false),width:'100%',marginTop:8}}><Icon n={copied==='key'?'check':'copy'} size={18}/>{copied==='key'?'Copied':'Copy key'}</button></>)}
+  {step(4,"That's it",<>Your holdings appear within 15 minutes on weekdays (or after the evening run), then stay up to date on their own.
+   {vault==='ok'&&<div style={{color:C.green,fontWeight:600,marginTop:6}}>Connected and unlocked.</div>}
+   {vault==='mismatch'&&<div style={{color:C.amber,marginTop:6}}>Data arrived but this phone can't unlock it. Make sure SB_VAULT_KEY matches the key above exactly.</div>}</>)}
+  <div style={{...card,marginTop:12,fontSize:13,color:C.sub,lineHeight:1.45}}>Using another phone or the home-screen app? Copy this private link and open it there to unlock it too. Don't share it.
+   <button onClick={()=>copy(link,'link')} style={{...btn(false),width:'100%',marginTop:8}}><Icon n={copied==='link'?'check':'copy'} size={18}/>{copied==='link'?'Copied':'Copy private link'}</button></div>
+ </main>
+}
 
 // ===== Wild card: fun-money bets, tracked honestly =====
 const WKEY='sb.wild.v1'
@@ -522,7 +695,8 @@ const TABS=[['today','Today','home'],['market','Market','market'],['events','Eve
 function App(){
  const [today,setToday]=useState<any>(null),[live,setLive]=useState<any>(null),[err,setErr]=useState(false)
  const [h,setH]=useState<Holdings>(()=>{const x=fromHash();if(x){save(x);return x}return load()})
- const [editing,setEditing]=useState(false)
+ const [editing,setEditing]=useState(false),[connecting,setConnecting]=useState(false)
+ const [acct,setAcct]=useState<any>(null),[vault,setVault]=useState<string>(()=>{keyFromHash();return vaultKey()?'waiting':'none'})
  const [sheet,setSheet]=useState<any>(null)
  openSheet=(x:any)=>{try{history.pushState({sheet:1},'')}catch{};setSheet(x);window.scrollTo(0,0)}
  const closeSheet=()=>{if(history.state&&history.state.sheet){history.back()}else setSheet(null)}
@@ -531,18 +705,20 @@ function App(){
  const go=(t:string)=>{setTab(t);try{history.replaceState(null,'','#'+t)}catch{};window.scrollTo(0,0)}
  useEffect(()=>{
   const get=(f:string)=>fetch(f+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null)
-  const tick=()=>{get('today.json').then(x=>x?setToday(x):setErr(true)).catch(()=>setErr(true));get('live.json').then(setLive).catch(()=>{})}
+  const tick=()=>{get('today.json').then(x=>x?setToday(x):setErr(true)).catch(()=>setErr(true));get('live.json').then(setLive).catch(()=>{})
+   const k=vaultKey();if(k)get('vault.json').then(b=>b?openVault(b,k).then(a=>{setAcct(a);setVault('ok')},()=>setVault('mismatch')):setVault('waiting')).catch(()=>{})}
   tick()
   const id=setInterval(()=>{if(document.visibilityState==='visible')tick()},120000)
   document.addEventListener('visibilitychange',tick)
   return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',tick)}
  },[])
  useEffect(()=>{if(!today)return;const x=stamp(h,live,today);if(x!==h){save(x);setH(x)}},[today,live,h])
+ if(connecting)return <Connect vault={vault} onDone={()=>{setConnecting(false);if(vaultKey()&&vault==='none')setVault('waiting')}}/>
  if(editing)return <Editor h={h} onDone={x=>{if(x){save(x);setH(x)}setEditing(false)}}/>
  if(sheet&&today)return <Sheet x={sheet} d={today} onClose={closeSheet}/>
  const shell={maxWidth:480,margin:'0 auto',minHeight:'100vh',boxSizing:'border-box' as const,padding:'12px 16px calc(96px + env(safe-area-inset-bottom))',background:C.bg,color:C.ink,fontFamily:FONT}
  if(!today)return <main style={shell}><div style={{...card,marginTop:20,color:C.sub}}>{err?"Today's call isn't ready yet. It appears after the evening run.":'Loading…'}</div></main>
- const pf=portfolio(h,live,today),p=personalise(today,h)
+ const pf=acct?fromT212(acct,h,live):fromManual(h,live,today),p=personalise(today,asHoldings(acct,h))
  const age=(Date.now()-Date.parse(today.as_of_close+'T21:00:00Z'))/864e5
  const stale=age>(new Date().getUTCDay()===1?3.6:1.6)
  const t=live?.updated?new Date(live.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}):null
@@ -557,7 +733,7 @@ function App(){
    {tab==='market'&&<MarketTab d={today}/>}
    {tab==='events'&&<EventsTab d={today} ahead={p.ahead}/>}
    {tab==='wild'&&<WildTab d={today}/>}
-   {tab==='portfolio'&&<PortfolioTab h={h} pf={pf} d={today} onEdit={()=>setEditing(true)}/>}
+   {tab==='portfolio'&&<PortfolioTab h={h} pf={pf} d={today} ahead={p.ahead} vault={vault} onEdit={()=>setEditing(true)} onConnect={()=>setConnecting(true)}/>}
   </div>
   <p style={{fontSize:11.5,color:C.sub,lineHeight:1.45,margin:'24px 4px 0'}}>Information, not personal advice. Past results don't predict future returns. Prices are delayed.</p>
   <nav style={{position:'fixed',left:0,right:0,bottom:0,background:'rgba(11,13,18,.94)',backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)',borderTop:`1px solid ${C.line}`,paddingBottom:'env(safe-area-inset-bottom)'}}>
