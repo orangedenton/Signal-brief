@@ -103,6 +103,12 @@ def context(P, t, out):
                     item["why"] = n
     except Exception as e:
         errs.append(f"news: {str(e)[:80]}")
+    try:
+        import wildcard
+        out["wild"] = wildcard.build(P.dates[t])
+        errs += [f"wild {e}" for e in out["wild"].pop("errors", [])]
+    except Exception as e:
+        errs.append(f"wild: {str(e)[:80]}")
     out["context_errors"] = errs
     if errs:
         print("context errors:", errs, flush=True)

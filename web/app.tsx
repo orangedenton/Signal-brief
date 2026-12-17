@@ -38,6 +38,9 @@ const P:any={
  breadth:['M3 3v18h18','M7 16V9M12 16V5M17 16v-6'],
  edit:['M12 20h9','M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
  chev:['M9 18l6-6-6-6'],
+ dice:['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z','M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01'],
+ flame:['M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z'],
+ pill:['M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7z','M8.5 8.5l7 7'],
 }
 function Icon({n,size=20,color='currentColor',sw=2}:{n:string,size?:number,color?:string,sw?:number}){
  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{(P[n]||[]).map((d:string,i:number)=><path key={i} d={d}/>)}</svg>
@@ -295,6 +298,74 @@ function PortfolioTab({h,pf,d,onEdit}:{h:Holdings,pf:any,d:any,onEdit:()=>void})
  </>
 }
 
+
+// ===== Wild card: fun-money bets, tracked honestly =====
+const WKEY='sb.wild.v1'
+type Bet={symbol:string,name:string,stake:number,entry:number,date:string,kind:string}
+const loadW=()=>{try{return JSON.parse(localStorage.getItem(WKEY)||'null')||{budget:20,stake:10,bets:[]}}catch{return {budget:20,stake:10,bets:[]}}}
+const saveW=(w:any)=>{try{localStorage.setItem(WKEY,JSON.stringify(w))}catch{}}
+const KIND:any={rocket:['flame','Rocket',C.amber],washout:['down','Bounce bet',C.blue],fda:['pill','FDA decision','#A78BFA'],ipo:['rocket','New listing',C.green]}
+function WildTab({d}:{d:any}){
+ const [w,setW]=useState<any>(loadW)
+ const [confirm,setConfirm]=useState<string|null>(null),[ok,setOk]=useState(false)
+ const wild=d.wild||{},ideas=wild.ideas||[],prices=wild.prices||{}
+ const month=new Date().toISOString().slice(0,7)
+ const used=w.bets.filter((b:Bet)=>b.date.slice(0,7)===month).reduce((a:number,b:Bet)=>a+b.stake,0)
+ const left=Math.max(0,w.budget-used)
+ const upd=(x:any)=>{setW(x);saveW(x)}
+ const place=(i:any)=>{upd({...w,bets:[...w.bets,{symbol:i.symbol,name:i.name,stake:Math.min(w.stake,left),entry:i.price,date:new Date().toISOString().slice(0,10),kind:i.kind}]});setConfirm(null);setOk(false)}
+ return <>
+  <div style={{...card,background:'linear-gradient(135deg,#2A1F4A,#151922)'}}>
+   <div style={{display:'flex',alignItems:'center',gap:10}}><Badge n="dice" color="#A78BFA"/><span style={{fontSize:20,fontWeight:800}}>Wild card</span></div>
+   <div style={{fontSize:14,lineHeight:1.45,marginTop:10}}>Small bets with fun money, kept apart from your plan. Expect to lose most of them; one double can pay for several losses.</div>
+   <div style={{marginTop:14}}>
+    <div style={{display:'flex',justifyContent:'space-between',fontSize:13}}><span>This month</span><span style={{fontWeight:700}}>£{left} of £{w.budget} left</span></div>
+    <div style={{height:8,borderRadius:4,background:'#ffffff1f',marginTop:6}}><div style={{width:Math.round(100*left/(w.budget||1))+'%',height:8,borderRadius:4,background:'#A78BFA'}}/></div>
+   </div>
+  </div>
+  <div style={{...card,marginTop:12}}>
+   <div style={{fontSize:12.5,color:C.sub}}>Odds so far</div>
+   <div style={{fontSize:14.5,lineHeight:1.45,marginTop:4}}>{wild.odds?.text||'Tracking starts with the first evening run.'}</div>
+   <div style={{fontSize:12,color:C.sub,lineHeight:1.45,marginTop:8}}>Research: shares with lottery-like jumps have earned about 1% a month less than others on average, because people overpay for the chance of a big win.</div>
+  </div>
+  <Section title="Tonight's wild cards">
+   {!ideas.length&&<div style={{...card,color:C.sub,fontSize:14}}>Nothing unusual enough tonight.</div>}
+   {ideas.map((i:any)=>{const [ic,label,col]=KIND[i.kind]||['dice','Idea',C.sub];return <div key={i.symbol} style={{...card,marginBottom:12}}>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+     <span style={{display:'inline-flex',alignItems:'center',gap:8,fontSize:12,fontWeight:700,color:col}}><Badge n={ic} color={col} size={28}/>{label}</span>
+     <span style={{fontSize:12,color:C.sub}}>{i.symbol} · ${i.price?.toFixed(2)}</span>
+    </div>
+    <div style={{fontSize:16,fontWeight:600,marginTop:10,lineHeight:1.3}}>{i.headline}</div>
+    <div style={{fontSize:13,color:C.sub,marginTop:4,lineHeight:1.4}}>{i.detail}</div>
+    {i.source&&/^https:\/\/www\.sec\.gov\//.test(i.source)&&<a href={i.source} target="_blank" rel="noreferrer" style={{display:'inline-block',marginTop:6,fontSize:13,color:C.blue}}>Source: company filing</a>}
+    <div style={{marginTop:8,padding:'8px 10px',borderRadius:12,background:C.red+'1a',fontSize:13,lineHeight:1.4}}><span style={{color:C.red,fontWeight:600}}>Risk · </span>{i.risk}</div>
+    <ForYou text={`If you bet £${Math.min(w.stake,left)||w.stake}, you could lose all of it. The app tracks this idea on paper either way: sell at double, otherwise after 20 trading days.`}/>
+    {confirm===i.symbol?<div style={{marginTop:10}}>
+      <label style={{display:'flex',gap:10,alignItems:'center',fontSize:13.5,minHeight:44}}><input type="checkbox" checked={ok} onChange={e=>setOk(e.target.checked)} style={{width:22,height:22,accentColor:'#A78BFA'}}/>I can afford to lose £{Math.min(w.stake,left)}.</label>
+      <div style={{display:'flex',gap:8}}><button disabled={!ok} onClick={()=>place(i)} style={{...btn(true),flex:2,background:ok?'#7C3AED':C.card2,opacity:ok?1:.6}}>I placed it in my broker</button><button onClick={()=>{setConfirm(null);setOk(false)}} style={{...btn(false),flex:1}}>Cancel</button></div>
+     </div>:<button disabled={left<1} onClick={()=>setConfirm(i.symbol)} style={{...btn(false),width:'100%',marginTop:10,opacity:left<1?.5:1}}>{left<1?'Monthly budget used':'Track my bet'}</button>}
+   </div>})}
+  </Section>
+  {w.bets.length>0&&<Section title="My wild bets">
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {w.bets.slice().reverse().map((b:Bet,n:number)=>{const p=prices[b.symbol],r=p?p/b.entry-1:null;return <div key={n} className="row" style={{display:'flex',alignItems:'center',gap:12,padding:'12px 0'}}>
+     <div style={{flex:1,minWidth:0}}><div style={{fontSize:15,fontWeight:600}}>{b.name||b.symbol}</div><div style={{fontSize:12,color:C.sub}}>£{b.stake} on {longDate(b.date)}</div></div>
+     <div style={{textAlign:'right'}}><div style={{fontSize:15,fontWeight:600}}>{r==null?'—':gbp(b.stake*(1+r))}</div>{r!=null&&<div style={{fontSize:12.5,fontWeight:600,color:r>=0?C.green:C.red}}>{sgn(r)}</div>}</div>
+     <button aria-label={`Remove ${b.symbol}`} onClick={()=>upd({...w,bets:w.bets.filter((_:any,k:number)=>k!==w.bets.length-1-n)})} style={{border:0,background:'none',color:C.sub,minWidth:44,minHeight:44,fontSize:20}}>×</button>
+    </div>})}
+   </div>
+  </Section>}
+  {(wild.track||[]).length>0&&<Section title="Paper record">
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {wild.track.slice().reverse().slice(0,10).map((t:any,n:number)=>{const r=t.closed?t.result:t.last/t.entry-1;return <div key={n} className="row" style={{display:'flex',justifyContent:'space-between',padding:'10px 0',fontSize:13.5}}>
+     <span>{t.symbol} <span style={{color:C.sub}}>· {(KIND[t.kind]||[])[1]||t.kind} · {longDate(t.opened)}</span></span>
+     <span style={{fontWeight:600,color:r>=0?C.green:C.red}}>{t.how==='doubled'?'Doubled':sgn(r)}{t.closed?'':' (open)'}</span>
+    </div>})}
+   </div>
+  </Section>}
+ </>
+}
+
 // ===== Holdings editor =====
 const field={minHeight:48,fontSize:16,borderRadius:12,border:`1px solid ${C.line}`,background:C.card2,color:C.ink,padding:'0 12px',font:'inherit',width:'100%',boxSizing:'border-box' as const,marginTop:4}
 function Editor({h,onDone}:{h:Holdings,onDone:(h:Holdings|null)=>void}){
@@ -320,7 +391,7 @@ function Editor({h,onDone}:{h:Holdings,onDone:(h:Holdings|null)=>void}){
 }
 
 // ===== App shell with bottom tabs =====
-const TABS=[['today','Today','home'],['market','Market','market'],['events','Events','events'],['portfolio','Portfolio','wallet']]
+const TABS=[['today','Today','home'],['market','Market','market'],['events','Events','events'],['wild','Wild card','dice'],['portfolio','Portfolio','wallet']]
 function App(){
  const [today,setToday]=useState<any>(null),[live,setLive]=useState<any>(null),[err,setErr]=useState(false)
  const [h,setH]=useState<Holdings>(()=>{const x=fromHash();if(x){save(x);return x}return load()})
@@ -353,13 +424,14 @@ function App(){
    {tab==='today'&&<TodayTab d={today} live={live} pf={pf} items={p.items} ahead={p.ahead} go={go}/>}
    {tab==='market'&&<MarketTab d={today}/>}
    {tab==='events'&&<EventsTab d={today} ahead={p.ahead}/>}
+   {tab==='wild'&&<WildTab d={today}/>}
    {tab==='portfolio'&&<PortfolioTab h={h} pf={pf} d={today} onEdit={()=>setEditing(true)}/>}
   </div>
   <p style={{fontSize:11.5,color:C.sub,lineHeight:1.45,margin:'24px 4px 0'}}>Information, not personal advice. Past results don't predict future returns. Prices are delayed.</p>
   <nav style={{position:'fixed',left:0,right:0,bottom:0,background:'rgba(11,13,18,.94)',backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)',borderTop:`1px solid ${C.line}`,paddingBottom:'env(safe-area-inset-bottom)'}}>
-   <div style={{maxWidth:480,margin:'0 auto',display:'grid',gridTemplateColumns:'repeat(4,1fr)'}}>
+   <div style={{maxWidth:480,margin:'0 auto',display:'grid',gridTemplateColumns:'repeat(5,1fr)'}}>
     {TABS.map(([k,label,ic])=><button key={k} onClick={()=>go(k)} aria-current={tab===k?'page':undefined}
-     style={{minHeight:60,border:0,background:'none',color:tab===k?C.blue:C.sub,font:'inherit',fontSize:11.5,fontWeight:600,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:4,cursor:'pointer'}}>
+     style={{minHeight:60,border:0,background:'none',color:tab===k?(k==='wild'?'#A78BFA':C.blue):C.sub,font:'inherit',fontSize:11,fontWeight:600,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:4,cursor:'pointer'}}>
      <Icon n={ic} size={22}/>{label}</button>)}
    </div>
   </nav>
