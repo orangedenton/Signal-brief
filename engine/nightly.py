@@ -11,6 +11,7 @@ never printed or logged). Optional ANTHROPIC_API_KEY for the writer.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -109,10 +110,60 @@ def context(P, t, out):
         errs += [f"wild {e}" for e in out["wild"].pop("errors", [])]
     except Exception as e:
         errs.append(f"wild: {str(e)[:80]}")
+    try:
+        out["profiles"] = company_sheets(P, t, out, errs)
+    except Exception as e:
+        errs.append(f"profiles: {str(e)[:80]}")
     out["context_errors"] = errs
     if errs:
         print("context errors:", errs, flush=True)
     return out
+
+
+def company_sheets(P, t, out, errs, limit=16):
+    """Fact sheets (and optional AI research) for every company the screen mentions."""
+    import profiles
+    import wildcard
+    want = []
+    for i in (out.get("wild") or {}).get("ideas", []):
+        want.append((i["symbol"], i.get("price"), i))
+    for i in out.get("happening", []):
+        f = i.get("facts", {})
+        if f.get("kind") == "move":
+            want.append((f["sym"], None, None))
+    for c in out.get("recent", []) + out.get("ahead", []):
+        for s in c.get("symbols", [])[:2]:
+            want.append((s, None, None))
+    for s in [x.strip() for x in os.environ.get("WATCH", "").split(",") if x.strip()]:
+        want.append((s, None, None))
+    sheets = {}
+    for sym, price, idea in want:
+        if sym in sheets or len(sheets) >= limit:
+            continue
+        if price is None:
+            px = P.series(sym).get(P.dates[t]) if P.series(sym) else None
+            price = px[0] if px else (out.get("closes_usd") or {}).get(sym)
+        try:
+            p = profiles.profile(sym, price)
+        except Exception as e:
+            errs.append(f"profile {sym}: {str(e)[:50]}")
+            continue
+        if idea and idea.get("kind") == "fda" and idea.get("source"):
+            try:
+                txt = re.sub(r"<[^>]+>", " ", wildcard._sec_get(idea["source"]))
+                p["trial"] = {"quotes": profiles.trial_quotes(txt), "source": idea["source"]}
+            except Exception as e:
+                errs.append(f"trial {sym}: {str(e)[:50]}")
+        if idea:
+            try:
+                ai = profiles.ai_research(sym, p.get("name") or sym, idea["headline"],
+                                          {k: p.get(k) for k in ("about", "cap", "high52", "low52", "analysts", "financials", "trial")})
+                if ai:
+                    p["ai"] = ai
+            except Exception as e:
+                errs.append(f"ai {sym}: {str(e)[:50]}")
+        sheets[sym] = p
+    return sheets
 
 
 def run_night(P, t, holdings, paper_path, record_path, publish=False, force_grey=False, enrich=False, watch=()):

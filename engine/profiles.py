@@ -1,0 +1,187 @@
+"""'Tap for more': a fact sheet for every company the app mentions.
+
+Free facts (Nasdaq, SEC): what it does, size, 52-week range, analyst consensus,
+revenue and profit, cash runway for loss-making companies, latest headlines, and
+for drug companies the trial sentences from their own filing.
+Optional AI research (ANTHROPIC_API_KEY): the pitch, the upside, the risks and,
+for biotech, how solid the evidence is, with sources. Clearly labelled as AI.
+"""
+import json
+import os
+import re
+import urllib.request
+
+from fetch import get_json
+
+MODEL = os.environ.get("SB_RESEARCH_MODEL", "claude-sonnet-5-5")
+
+
+def _v(d, *path):
+    for p in path:
+        d = (d or {}).get(p) if isinstance(d, dict) else None
+    return d
+
+
+def _num(x):
+    try:
+        return float(str(x).replace("$", "").replace(",", "").replace("%", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _sentences(text, n=2):
+    s = re.split(r"(?<=[.!?])\s+", (text or "").strip())
+    s = [x for x in s if not re.match(r"^(At|We|Our)\b", x)] or s  # skip marketing openers
+    return " ".join(s[:n])[:420]
+
+
+def financials(sym):
+    j = get_json(f"https://api.nasdaq.com/api/company/{sym}/financials?frequency=1", tries=2)
+    d = j.get("data") or {}
+
+    def table(name):
+        t = d.get(name) or {}
+        head = t.get("headers") or {}
+        rows = {r.get("value1"): r for r in (t.get("rows") or [])}
+        return head, rows
+    h, inc = table("incomeStatementTable")
+    _, bal = table("balanceSheetTable")
+    _, cf = table("cashFlowTable")
+    k = lambda rows, name, col="value2": _num((rows.get(name) or {}).get(col))  # noqa: E731  (values in $ thousands)
+    rev, rev_prev = k(inc, "Total Revenue"), k(inc, "Total Revenue", "value3")
+    ni = k(inc, "Net Income") or k(inc, "Net Income Applicable to Common Shareholders")
+    cash = (k(bal, "Cash and Cash Equivalents") or 0) + (k(bal, "Short-Term Investments") or 0)
+    op_cf = k(cf, "Net Cash Flow-Operating")
+    out = {"year_end": h.get("value2"), "revenue": rev * 1e3 if rev else None,
+           "revenue_growth": (rev / rev_prev - 1) if rev and rev_prev else None,
+           "net_income": ni * 1e3 if ni is not None else None, "cash": cash * 1e3 if cash else None}
+    if op_cf is not None and op_cf < 0 and cash:
+        out["runway_years"] = round(cash / -op_cf, 1)
+    return out
+
+
+def news(sym, k=3):
+    j = get_json(f"https://api.nasdaq.com/api/news/topic/articlebysymbol?q={sym.lower()}|stocks&offset=0&limit={k}", tries=2)
+    return [{"title": r["title"].strip()[:140], "date": r.get("created", ""), "publisher": r.get("publisher", "")[:40],
+             "url": "https://www.nasdaq.com" + r["url"]}
+            for r in ((j.get("data") or {}).get("rows") or [])[:k] if str(r.get("url", "")).startswith("/articles/")]
+
+
+def trial_quotes(text, k=3):
+    """Sentences about trials and the FDA, quoted from the company's own filing."""
+    keys = r"primary endpoint|statistically significant|p\s*[<=]|Phase 3|Phase III|met its|did not meet|advisory committee|complete response|NDA|BLA|PDUFA"
+    out = []
+    for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text or "")):
+        if re.search(keys, s, re.I) and 40 < len(s) < 360 and s not in out:
+            out.append(s.strip())
+        if len(out) >= k:
+            break
+    return out
+
+
+def profile(sym, price=None):
+    p = {"symbol": sym}
+    try:
+        d = get_json(f"https://api.nasdaq.com/api/company/{sym}/company-profile", tries=2).get("data") or {}
+        p.update(name=_v(d, "CompanyName", "value"), sector=_v(d, "Sector", "value"), industry=_v(d, "Industry", "value"),
+                 about=_sentences(_v(d, "CompanyDescription", "value")), website=_v(d, "CompanyUrl", "value"))
+    except Exception:
+        pass
+    try:
+        s = (get_json(f"https://api.nasdaq.com/api/quote/{sym}/summary?assetclass=stocks", tries=2).get("data") or {}).get("summaryData") or {}
+        hl = str(_v(s, "FiftTwoWeekHighLow", "value") or "").replace("$", "").split("/")
+        p["cap"] = _num(_v(s, "MarketCap", "value"))
+        if len(hl) == 2:
+            p["high52"], p["low52"] = _num(hl[0]), _num(hl[1])
+    except Exception:
+        pass
+    try:
+        c = (get_json(f"https://api.nasdaq.com/api/analyst/{sym}/targetprice", tries=2).get("data") or {}).get("consensusOverview") or {}
+        if c.get("priceTarget"):
+            p["analysts"] = {"target": c["priceTarget"], "low": c.get("lowPriceTarget"), "high": c.get("highPriceTarget"),
+                             "buy": c.get("buy", 0), "hold": c.get("hold", 0), "sell": c.get("sell", 0)}
+    except Exception:
+        pass
+    try:
+        p["financials"] = financials(sym)
+    except Exception:
+        pass
+    try:
+        p["news"] = news(sym)
+    except Exception:
+        pass
+    if price:
+        p["price"] = price
+    p["case"] = case_from_facts(p)
+    return p
+
+
+def _pct(x):
+    return f"{abs(x) * 100:.0f}%"
+
+
+def case_from_facts(p):
+    """Plain case for / against built only from the numbers above (no opinions)."""
+    pro, con = [], []
+    a, f, price = p.get("analysts"), p.get("financials") or {}, p.get("price")
+    if a and price:
+        up = a["target"] / price - 1
+        n = a["buy"] + a["hold"] + a["sell"]
+        (pro if up > 0 else con).append(
+            f"{n} analysts' average target is ${a['target']:.2f}, {_pct(up)} {'above' if up > 0 else 'below'} today's price "
+            f"({a['buy']} buy, {a['hold']} hold, {a['sell']} sell).")
+    if f.get("revenue_growth") is not None:
+        g = f["revenue_growth"]
+        (pro if g > 0.1 else con if g < 0 else pro).append(f"Sales {'grew' if g >= 0 else 'shrank'} {_pct(g)} last year.")
+    if f.get("net_income") is not None:
+        (pro if f["net_income"] > 0 else con).append("It made a profit last year." if f["net_income"] > 0 else "It lost money last year.")
+    if f.get("runway_years") is not None:
+        r = f["runway_years"]
+        (con if r < 1.5 else pro).append(f"At last year's spending, its cash lasts about {r:.1f} years"
+                                         + (", so it may need to raise money (which usually hits the share price)." if r < 1.5 else "."))
+    if price and p.get("high52") and p.get("low52"):
+        off = 1 - price / p["high52"]
+        if off >= 0.4:
+            con.append(f"It's {_pct(off)} below its 52-week high of ${p['high52']:.2f}: something went wrong this year.")
+        elif price / p["low52"] - 1 >= 1:
+            con.append(f"It has more than doubled from its 52-week low of ${p['low52']:.2f}: a lot of good news may be in the price.")
+    return {"for": pro, "against": con}
+
+
+# ---------- optional AI research ----------
+AI_PROMPT = """You are a sceptical equity analyst writing for a UK beginner who may bet £10-20 on {name} ({sym}).
+Why it's on the list today: {why}
+Facts we have: {facts}
+Use web search to check recent, reliable sources. Then answer in plain English, short sentences, no jargon:
+- pitch: how this company could win (2 sentences)
+- upside: what a win could mean for the share price, only if a source or the facts support a number; else say it's unclear
+- risks: the 2-3 biggest ways this goes wrong
+- evidence: for drug companies, how strong the trial evidence is and any red flags (failed or mixed trials, FDA pushback,
+  advisory committee votes, short-seller reports, controversies like aducanumab's 2021 approval); for others, the quality of the story
+- verdict: one of "Pure gamble", "Speculative with a real case", "Avoid"
+- sources: up to 4 URLs you used
+Never tell the reader to buy or sell. Return only JSON with keys pitch, upside, risks (list), evidence, verdict, sources (list)."""
+
+
+def ai_research(sym, name, why, facts):
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        return None
+    body = {"model": MODEL, "max_tokens": 1500,
+            "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}],
+            "messages": [{"role": "user", "content": AI_PROMPT.format(name=name, sym=sym, why=why,
+                                                                       facts=json.dumps(facts)[:3000])}]}
+    req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(body).encode(),
+                                 headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        out = json.loads(r.read())
+    text = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+    res = json.loads(text[text.find("{"): text.rfind("}") + 1])
+    banned = re.compile(r"\b(buy|sell) (it|now|this|the stock|shares)\b|guarantee", re.I)
+    for k in ("pitch", "upside", "evidence"):
+        if banned.search(str(res.get(k, ""))):
+            res[k] = ""
+    res["sources"] = [u for u in res.get("sources", []) if isinstance(u, str) and u.startswith("https://")][:4]
+    res["verdict"] = res.get("verdict") if res.get("verdict") in ("Pure gamble", "Speculative with a real case", "Avoid") else "Pure gamble"
+    res["by"] = "AI research (Claude), checked against no one: may contain errors"
+    return res
