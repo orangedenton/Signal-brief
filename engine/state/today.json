@@ -1,6 +1,6 @@
 {
  "as_of_close": "2026-12-16",
- "generated_utc": "2026-12-17T21:09:56+00:00",
+ "generated_utc": "2026-12-17T21:40:35+00:00",
  "call": "rust",
  "headline": "Hold steady.",
  "summary": "Global shares are 10.6% below their recent high. Falls like this are part of investing.",
@@ -1062,7 +1062,7 @@
   {
    "kind": "news",
    "headline": "Stocks Edge Higher on Tech Stock Strength",
-   "detail": "Barchart, 20 hours ago",
+   "detail": "Barchart, 21 hours ago",
    "for_you": "Background on today's market. Your plan doesn't change.",
    "action": "No action",
    "url": "https://www.nasdaq.com/articles/stocks-edge-higher-tech-stock-strength",
@@ -1071,7 +1071,7 @@
   {
    "kind": "news",
    "headline": "Stocks Supported as Sentiment in the AI Trade Improves",
-   "detail": "Barchart, 22 hours ago",
+   "detail": "Barchart, 23 hours ago",
    "for_you": "Background on today's market. Your plan doesn't change.",
    "action": "No action",
    "url": "https://www.nasdaq.com/articles/stocks-supported-sentiment-ai-trade-improves",
@@ -1282,6 +1282,21 @@
      "\u25e6 Final results from the Phase 2 Explore-OSA trial in overweight or obese adults with moderate-to-severe OSA and hypertension showed that lorundrostat 50 mg taken once daily in the evening reduced morning SBP by 11.1 mmHg at Week 4 (p<0.0001), compared with a 1.0 mmHg reduction with placebo (p=NS)."
     ],
     "source": "https://www.sec.gov/Archives/edgar/data/1933414/000193341426000142/mlys2026q38kex991.htm"
+   },
+   "ai": {
+    "what": "Mineralys Therapeutics makes medicines to lower blood pressure and treat related health problems, and it's funded by people who buy its shares.",
+    "pitch": "Mineralys has a drug called lorundrostat that could be very effective at lowering blood pressure, and it's close to getting FDA approval. If it succeeds, the company could become much more valuable.",
+    "upside": "Unclear",
+    "risks": [
+     "The FDA might not approve lorundrostat, as the PDUFA target date is in 2026, and the company has not yet received approval.",
+     "The company's net income is negative, and it will need to generate revenue to sustain operations.",
+     "The Phase 2 trial results are promising, but the company has not yet shown lorundrostat works in a larger, more definitive Phase 3 trial."
+    ],
+    "evidence": "[\"The Phase 2 trial showed lorundrostat reduced blood pressure, but it's unclear if this will translate to a larger trial.\", 'The company has not yet generated any revenue, and its financial runway is only 4.6 years.']",
+    "verdict": "Speculative with a real case",
+    "confidence": "low",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "PRAX": {
@@ -1291,7 +1306,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Praxis Precision Medicines is a fully integrated, leading central nervous system (CNS) precision neuroscience biopharmaceutical company, translating insights from genetic epilepsies into the development of therapies for CNS disorders characterized by neuronal excitation-inhibition imbalance. Praxis is applying genetic insights to the discovery and development of therapies for rare and more prevalent neurological diso",
    "website": "https://www.praxismedicines.com",
-   "cap": 10111474298.0,
+   "cap": 10105883987.0,
    "high52": 408.74,
    "low52": 236.795,
    "analysts": {
@@ -1348,6 +1363,21 @@
      "The NDA for relutrigine for the treatment of SCN2A and SCN8A DEEs remains under FDA review, with a Prescription Drug User Fee Act (PDUFA) target action date of December 27, 2026."
     ],
     "source": "https://www.sec.gov/Archives/edgar/data/1689548/000168954826000086/praxisq32026pr.htm"
+   },
+   "ai": {
+    "what": "Praxis Precision Medicines makes medicines for brain disorders, and rich people or big companies buy its shares.",
+    "pitch": "Praxis could win by getting FDA approval for its new drugs, which could make the company more valuable. The FDA has already given one of its drugs a special status, which is good.",
+    "upside": "Unclear",
+    "risks": [
+     "The FDA might not approve the drugs, as the NDA is still under review.",
+     "Cash might run out if the company spends too much money on development without making profits.",
+     "Stock price could fall if the company's financial results are not as good as expected."
+    ],
+    "evidence": "The trial sentences show that the company has a drug with a special status, but the actual financials and trial outcomes are not clear.",
+    "verdict": "Speculative with a real case",
+    "confidence": "low",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "FRVO": {
@@ -1357,7 +1387,7 @@
    "industry": "Electric Utilities: Central",
    "about": "Fervo Energy is a modern power company built around one of the market's most important needs: affordable, dependable new power supply. Through the large-scale deployment of enhanced geothermal systems, Fervo has established a repeatable, industrial approach to building utility-scale power.",
    "website": "https://fervoenergy.com/",
-   "cap": 5339877403.0,
+   "cap": 5333976986.0,
    "high52": 42.65,
    "low52": 7.635,
    "financials": {
@@ -1394,6 +1424,21 @@
     "against": [
      "It's 61% below its 52-week high of $42.65: something went wrong this year."
     ]
+   },
+   "ai": {
+    "what": "Fervo Energy Company builds big power plants using enhanced geothermal systems, and people pay for the electricity they produce.",
+    "pitch": "Fervo could win by providing affordable and dependable power, and by expanding its operations. The company has received a loan commitment, which could help its growth.",
+    "upside": "Unclear",
+    "risks": [
+     "The share price could fall if the company doesn't meet its growth targets.",
+     "Cash flow issues could arise if the company struggles to manage its finances.",
+     "The stock might drop if there are any setbacks in expanding its operations."
+    ],
+    "evidence": "The company's story looks weak because there are no financial details provided, and the recent price jump is not explained by any specific positive news.",
+    "verdict": "Pure gamble",
+    "confidence": "low",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "LIDR": {
@@ -1403,7 +1448,7 @@
    "industry": "Auto Parts:O.E.M.",
    "about": "AEye offers unique software-defined lidar solutions that enable advanced driver-assistance, vehicle autonomy, smart infrastructure, security, and logistics applications that save lives and propel the future of transportation and mobility. AEye's flagship product, Apollo, has been widely recognized for its small form factor and its ability to detect objects at up to one kilometer.",
    "website": "https://www.aeye.ai",
-   "cap": 35312109.0,
+   "cap": 35223174.0,
    "high52": 3.05,
    "low52": 0.5802,
    "analysts": {
@@ -1435,6 +1480,21 @@
      "It lost money last year.",
      "It's 64% below its 52-week high of $3.05: something went wrong this year."
     ]
+   },
+   "ai": {
+    "what": "AEye makes special sensors that help cars see better and make driving safer. People who want safer and smarter cars buy these sensors.",
+    "pitch": "AEye's sensors can detect objects up to a kilometer away, which could make driving much safer. With widespread adoption, this could significantly improve safety and reduce accidents.",
+    "upside": "Unclear",
+    "risks": [
+     "High share price could fall from current levels",
+     "Cash runway is only 3.1 years, which is not very long",
+     "No upcoming trials or events that could impact the company"
+    ],
+    "evidence": "The financials show a negative net income and a limited cash runway, which are concerning. The company's sensors are recognized but the market is still uncertain.",
+    "verdict": "Pure gamble",
+    "confidence": "low",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "ANNX": {
@@ -1444,7 +1504,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Annexon Biosciences (Nasdaq: ANNX) is advancing the next generation platform of targeted immunotherapies for nearly 10 million people worldwide living with serious neuroinflammatory diseases. Annexon's mission is to deliver game-changing therapies to patients so that they can live their best lives.",
    "website": "https://www.annexonbio.com",
-   "cap": 332883152.0,
+   "cap": 333836972.0,
    "high52": 7.18,
    "low52": 1.3,
    "analysts": {
@@ -1494,6 +1554,21 @@
      "At last year's spending, its cash lasts about 1.3 years, so it may need to raise money (which usually hits the share price).",
      "It's 79% below its 52-week high of $7.18: something went wrong this year."
     ]
+   },
+   "ai": {
+    "what": "Annexon Biosciences makes medicines to help people with serious brain diseases. Doctors and patients pay for these medicines.",
+    "pitch": "Annexon is working on new treatments for brain diseases and has a lot of money in the bank. If successful, these treatments could be very valuable.",
+    "upside": "Unclear",
+    "risks": [
+     "The company's drug missed its goal in a Phase III study, which could delay or stop its development.",
+     "The company has a limited cash runway, which means it might run out of money before it can develop its drugs further.",
+     "The ongoing Phase 3 trial could face setbacks or fail, which would hurt the company's prospects."
+    ],
+    "evidence": "The trial sentences show ongoing but not successful Phase III studies, which are concerning. The company has a limited cash runway, which is a risk.",
+    "verdict": "Speculative with a real case",
+    "confidence": "low",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "JBL": {
@@ -1503,14 +1578,14 @@
    "industry": "Electrical Products",
    "about": "With 60 years of experience across industries and a vast network of over 120 sites worldwide, Jabil combines global reach with local expertise to deliver both scalable and customized solutions.",
    "website": "https://www.jabil.com",
-   "cap": 31640347396.0,
+   "cap": 31613660540.0,
    "high52": 428.9322,
    "low52": 206.76,
    "analysts": {
-    "target": 405.38,
+    "target": 400.33,
     "low": 300.0,
-    "high": 475.0,
-    "buy": 7,
+    "high": 460.0,
+    "buy": 8,
     "hold": 1,
     "sell": 0
    },
@@ -1545,11 +1620,26 @@
    "price": 287.42,
    "case": {
     "for": [
-     "8 analysts' average target is $405.38, 41% above today's price (7 buy, 1 hold, 0 sell).",
+     "9 analysts' average target is $400.33, 39% above today's price (8 buy, 1 hold, 0 sell).",
      "Sales grew 21% last year.",
      "It made a profit last year."
     ],
     "against": []
+   },
+   "ai": {
+    "what": "Jabil Inc. makes printed circuit boards and provides manufacturing services for various industries. Customers include tech companies and other businesses that need electronic components.",
+    "pitch": "Jabil has a large global network and can offer both customized and scalable solutions, which could help it win more contracts. Its revenue growth and strong cash position are positive signs.",
+    "upside": "The analysts' target of $400.33 suggests the share price could rise, as it's higher than the current price of $287.42.",
+    "risks": [
+     "Revenue growth might slow down if global economic conditions worsen.",
+     "The company's cash position could be strained if it takes on too many new projects.",
+     "There's no mention of any specific trials, so it's unclear if there are any upcoming events that could impact the stock."
+    ],
+    "evidence": "The company's strong financial position and global reach are positive, but there's no specific information about upcoming events or trials that could affect the stock.",
+    "verdict": "Speculative with a real case",
+    "confidence": "medium",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "MU": {
@@ -1559,7 +1649,7 @@
    "industry": "Semiconductors",
    "about": "Micron Technology, Inc. is a global leader in semiconductor memory and storage, powering AI and compute-intensive applications from cloud to edge.",
    "website": "https://www.micron.com",
-   "cap": 976967657551.0,
+   "cap": 973948881578.0,
    "high52": 1255.0,
    "low52": 221.69,
    "analysts": {
@@ -1579,6 +1669,12 @@
    },
    "news": [
     {
+     "title": "Micron Technology Q1 Profit Surges As Revenue Soars 366%",
+     "date": "Dec 17, 2026",
+     "publisher": "RTTNews",
+     "url": "https://www.nasdaq.com/articles/micron-technology-q1-profit-surges-revenue-soars-366"
+    },
+    {
      "title": "Micron Plans $25 Bln Investment To Build First US High-bandwidth Memory Products Site In Marcy, NY",
      "date": "Dec 17, 2026",
      "publisher": "RTTNews",
@@ -1589,12 +1685,6 @@
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
      "url": "https://www.nasdaq.com/articles/microns-wild-ride-tests-case-buying-high"
-    },
-    {
-     "title": "Micron Just Opened Its Buyback Window. Should You Buy the Stock Before 2027?",
-     "date": "Dec 17, 2026",
-     "publisher": "The Motley Fool",
-     "url": "https://www.nasdaq.com/articles/micron-just-opened-its-buyback-window-should-you-buy-stock-2027"
     }
    ],
    "official_industry": "Semiconductors & related devices",
@@ -1608,6 +1698,20 @@
     "against": [
      "It has more than doubled from its 52-week low of $221.69: a lot of good news may be in the price."
     ]
+   },
+   "ai": {
+    "what": "Micron Technology makes computer memory and storage, used in everything from phones to data centers. It's paid by tech companies and cloud services.",
+    "pitch": "Micron could win by investing heavily in new technology and expanding into new markets. The company is planning a big investment in the U.S. to build new products.",
+    "upside": "The analysts' target of $1410.18 suggests a potential upside, but it's unclear without more context.",
+    "risks": [
+     "Revenue growth might slow down if tech companies cut back on spending.",
+     "High stock price could lead to a fall if the market corrects."
+    ],
+    "evidence": "The company's strong financials and recent profit surge are positive, but the high stock price and potential for a market correction are concerning.",
+    "verdict": "Speculative with a real case",
+    "confidence": "medium",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "GOOGL": {
@@ -1617,7 +1721,7 @@
    "industry": "Computer Software: Programming, Data Processing",
    "about": "Alphabet Inc offers various products and platforms in the United States, Europe, the Middle East, Africa, the Asia-Pacific, Canada, and Latin America. It operates through Google Services, Google Cloud, and Other Bets segments.",
    "website": "https://www.abc.xyz",
-   "cap": 3441090600000.0,
+   "cap": 3441336480000.0,
    "high52": 408.61,
    "low52": 259.0,
    "analysts": {
@@ -1664,6 +1768,21 @@
      "It made a profit last year."
     ],
     "against": []
+   },
+   "ai": {
+    "what": "Alphabet Inc. makes money from its search engine, cloud services, and other projects. People and businesses pay for its services.",
+    "pitch": "Alphabet could win by continuing to innovate in areas like AI and cloud services, which are growing fast. Its strong cash position supports ongoing investments.",
+    "upside": "Unclear",
+    "risks": [
+     "Revenue growth slowing to 15% by 2025",
+     "Stock price could fall from current highs",
+     "Competitors might catch up in AI and cloud services"
+    ],
+    "evidence": "The financials show steady growth but no specific details on future projects or challenges. The high share price relative to analysts' targets is a concern.",
+    "verdict": "Speculative with a real case",
+    "confidence": "low",
+    "sources": [],
+    "by": "AI summary written by a free open model (qwen2.5:7b) from the facts on this page only. It can be wrong: check the filing and news links."
    }
   },
   "ASTS": {
@@ -1673,7 +1792,7 @@
    "industry": "Telecommunications Equipment",
    "about": "AST SpaceMobile is building the first and only global cellular broadband network in space to operate directly with standard, unmodified mobile devices based on our extensive IP and patent portfolio, and designed for both commercial and government applications.",
    "website": "https://www.ast-science.com",
-   "cap": 10380710148.0,
+   "cap": 10384710421.0,
    "high52": 133.8599,
    "low52": 21.7418,
    "analysts": {
@@ -1733,7 +1852,7 @@
    "industry": "Computer Software: Prepackaged Software",
    "about": "Anthropic is a frontier AI company whose mission is to steer the trajectory of AI to advance human progress. Anthropic is a public benefit corporation-a for-profit committed to operating in service of social and public good-and controlled by a Long Term Benefit Trust, a group of independent experts in AI safety, national security, public policy, and social enterprise.",
    "website": "https://www.anthropic.com/",
-   "cap": 1813338330999.0,
+   "cap": 1817700812950.0,
    "high52": 134.57,
    "low52": 73.85,
    "financials": {
@@ -1770,17 +1889,6 @@
    }
   }
  },
- "context_errors": [
-  "ai MLYS: Expecting value: line 1 column 1 (char 0)",
-  "ai PRAX: Expecting value: line 1 column 1 (char 0)",
-  "ai FRVO: Expecting value: line 1 column 1 (char 0)",
-  "ai LIDR: Expecting value: line 1 column 1 (char 0)",
-  "ai ANNX: Expecting value: line 1 column 1 (char 0)",
-  "ai JBL: Expecting value: line 1 column 1 (char 0)",
-  "ai MU: Expecting value: line 1 column 1 (char 0)",
-  "ai GOOGL: Expecting value: line 1 column 1 (char 0)",
-  "ai ASTS: Expecting value: line 1 column 1 (char 0)",
-  "ai ANT: Expecting value: line 1 column 1 (char 0)"
- ],
+ "context_errors": [],
  "record_hash": "6948af4ab407e0601f76274ba6a9da2f0f84b93dd930ace6769bf9f7d5aafab7"
 }
