@@ -7,5 +7,16 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - env: {NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"}
-        run: python -c "import sys;sys.path.insert(0,'engine');import alerts;ok=alerts.send('Signal Brief alerts are on','You will only hear from me when something changes.\nFor you: nothing to do now.',tags='white_check_mark');sys.exit(0 if ok else 1)"
+      - name: Send a test alert
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "engine")
+          import alerts
+          ok = alerts.send("Signal Brief alerts are on",
+                           "You'll only hear from me when something changes.\nFor you: nothing to do now.",
+                           tags="white_check_mark")
+          sys.exit(0 if ok else 1)
+          PY
