@@ -5,28 +5,30 @@ import urllib.request
 from fetch import UA
 
 def get(u, n=700):
-    req = urllib.request.Request(u, headers={**UA, "Accept": "*/*"})
+    req = urllib.request.Request(u, headers={**UA, "Accept": "*/*", "User-Agent": UA["User-Agent"] if "sec.gov" not in u else "SignalBrief research contact@example.com"})
     with urllib.request.urlopen(req, timeout=25) as r:
         return r.status, r.read()
 
 URLS = [
-    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS",
-    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2",
-    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=T10Y2Y",
-    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS",
-    "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXUSUK",
-    "https://api.nasdaq.com/api/calendar/earnings?date=2027-01-27",
-    "https://api.nasdaq.com/api/ipo/calendar?date=2026-12",
-    "https://api.nasdaq.com/api/calendar/economicevents?date=2026-12-18",
-    "https://api.nasdaq.com/api/calendar/dividends?date=2026-12-18",
-    "https://api.nasdaq.com/api/news/topic/articlebysymbol?q=GOOGL|stocks&offset=0&limit=3",
+    "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=25&offset=0&download=true",
+    "https://www.rttnews.com/corpinfo/fdacalendar.aspx",
+    "https://www.benzinga.com/fda-calendar/pdufa",
+    "https://biopharmawatch.com/fda-calendar",
+    "https://api.nasdaq.com/api/quote/ASTS/short-interest?assetClass=stocks",
+    "https://api.nasdaq.com/api/marketmovers?assetclass=stocks",
+    "https://efts.sec.gov/LATEST/search-index?q=%22PDUFA%20target%20action%20date%22&forms=8-K,10-Q&dateRange=custom&startdt=2026-11-01&enddt=2026-12-17",
 ]
 for u in URLS:
     try:
         s, b = get(u)
         t = b.decode("utf-8", "replace")
         lines = t.splitlines()
-        if u.startswith("https://fred"):
+        if "screener" in u:
+            import json as _j
+            d = _j.loads(t)["data"]
+            rows = d.get("rows") or (d.get("table") or {}).get("rows") or []
+            print("OK ", s, u, "rows", len(rows), "keys", list(rows[0].keys()) if rows else d.keys(), rows[:2], flush=True)
+        elif u.startswith("https://fred"):
             print("OK ", s, u, "rows", len(lines), "first", lines[1:3], "last", lines[-2:], flush=True)
         else:
             print("OK ", s, u, "\n    ", t[:1500].replace("\n", " "), flush=True)
