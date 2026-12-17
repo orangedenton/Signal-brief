@@ -1,19 +1,19 @@
-"""Check the free AI model from GitHub Actions (endpoint variants)."""
-import os, json, urllib.request
-tok = os.environ.get("GITHUB_TOKEN", "")
-msg = [{"role": "user", "content": 'Reply with JSON {"ok": true}'}]
-tries = [
-    ("https://models.github.ai/inference/chat/completions", "openai/gpt-4.1-mini", {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}),
-    ("https://models.github.ai/inference/chat/completions", "openai/gpt-4.1-mini", {"Accept": "*/*"}),
-    ("https://models.inference.ai.azure.com/chat/completions", "gpt-4o-mini", {"Accept": "application/json"}),
-    ("https://models.github.ai/catalog/models", None, {"Accept": "application/vnd.github+json"}),
-]
-for url, model, extra in tries:
-    data = json.dumps({"model": model, "max_tokens": 60, "messages": msg}).encode() if model else None
-    req = urllib.request.Request(url, data=data, headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", **extra})
+"""Feed check: is today's close in Nasdaq's history yet, and what does the quote say after the close?"""
+import json
+import sys
+from datetime import date, timedelta
+sys.path.insert(0, "engine")
+from fetch import get_json  # noqa: E402
+
+for sym, cls in (("VT", "etf"), ("AAPL", "stocks"), ("JBL", "stocks")):
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            b = r.read()
-            print("OK", url, model, r.status, r.headers.get("content-type"), b[:300])
+        j = get_json(f"https://api.nasdaq.com/api/quote/{sym}/historical?assetclass={cls}"
+                     f"&fromdate={date.today() - timedelta(days=7)}&todate={date.today()}&limit=5")
+        print(sym, "history", [r["date"] + " " + r["close"] for r in j["data"]["tradesTable"]["rows"][:2]])
     except Exception as e:
-        print("ERR", url, model, str(e)[:100], getattr(e, "read", lambda: b"")()[:300])
+        print(sym, "history ERR", e)
+    try:
+        d = get_json(f"https://api.nasdaq.com/api/quote/{sym}/info?assetclass={cls}")["data"]
+        print(sym, "info", d.get("marketStatus"), json.dumps(d.get("primaryData"))[:300], json.dumps(d.get("secondaryData"))[:300])
+    except Exception as e:
+        print(sym, "info ERR", e)
