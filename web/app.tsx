@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react'
 import {BriefView,C,FONT,pct} from './Brief'
 
 // Holdings live only on this phone (localStorage). The site never receives them.
-type Pos={symbol:string,name:string,units:any,role:'core'|'idea',manual?:any}
+type Pos={symbol:string,name:string,units:any,role:'core'|'idea',manual?:any,ref?:number}
 type Holdings={coreTarget:number,sleeveCap:number,positions:Pos[]}
 const KEY='sb.holdings.v1'
 const EMPTY:Holdings={coreTarget:.8,sleeveCap:.2,positions:[]}
@@ -25,6 +25,13 @@ function fromHash(){
 const gbp=(x:number)=>'£'+x.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})
 const yahoo=(s:string)=>s==='VALL'?'VALL.L':s
 
+// Global index in GBP right now (live if available, else last close).
+function vtGbp(live:any,today:any){
+ const fx=live?.quotes?.['GBPUSD=X']?.price||today?.gbpusd
+ const vt=live?.quotes?.VT?.price||today?.closes_usd?.VT
+ return fx&&vt?vt/fx:null
+}
+
 function value(p:Pos,live:any,today:any){
  const q=live?.quotes?.[yahoo(p.symbol)]
  const fx=live?.quotes?.['GBPUSD=X']?.price||today?.gbpusd
@@ -34,7 +41,17 @@ function value(p:Pos,live:any,today:any){
  }
  const c=today?.closes_usd?.[p.symbol]
  if(c&&fx)return {v:p.units*c/fx,chg:null,src:'close'}
- return {v:p.manual??0,chg:null,src:'manual'}
+ // A core fund with no price feed moves with the global index from when its value was entered.
+ const now=vtGbp(live,today)
+ if(p.role==='core'&&p.manual!=null&&p.ref&&now)return {v:Number(p.manual)*now/p.ref,chg:null,src:'estimated'}
+ return {v:Number(p.manual??0),chg:null,src:'manual'}
+}
+
+// Stamp the index level on any entered value that doesn't have one yet.
+function stamp(h:Holdings,live:any,today:any){
+ const now=vtGbp(live,today)
+ if(!now||!h.positions.some(p=>p.manual!=null&&!p.ref))return h
+ return {...h,positions:h.positions.map(p=>p.manual!=null&&!p.ref?{...p,ref:now}:p)}
 }
 
 function Plan({h,live,today,onEdit}:{h:Holdings,live:any,today:any,onEdit:()=>void}){
@@ -63,7 +80,7 @@ function Plan({h,live,today,onEdit}:{h:Holdings,live:any,today:any,onEdit:()=>vo
     <span>{r.p.name}</span>
     <span style={{display:'flex',gap:10}}>
      {r.chg!=null&&<span style={{color:r.chg>=0?C.green:C.rust}}>{r.chg>=0?'+':'−'}{pct(r.chg)}</span>}
-     {r.src==='manual'&&<span style={{color:C.quiet}}>as entered</span>}
+     {r.src==='manual'&&<span style={{color:C.quiet}}>as entered</span>}{r.src==='estimated'&&<span style={{color:C.quiet}}>estimated</span>}
      <span style={{fontWeight:600}}>{gbp(r.v)}</span>
     </span>
    </div>)}
@@ -92,7 +109,7 @@ function Editor({h,onDone}:{h:Holdings,onDone:(h:Holdings|null)=>void}){
   </fieldset>)}
   <button onClick={()=>setRows([...rows,{symbol:'',name:'',units:0,role:'idea'}])} style={btn(false)}>Add a holding</button>
   <div style={{display:'flex',gap:10}}>
-   <button onClick={()=>onDone({...h,positions:rows.filter(r=>r.symbol).map(r=>({...r,units:Number(r.units)||0,manual:r.manual==null||r.manual===''?undefined:Number(r.manual)||0}))})} style={{...btn(true),flex:2}}>Save</button>
+   <button onClick={()=>onDone({...h,positions:rows.filter(r=>r.symbol).map(r=>{const old=h.positions.find(o=>o.symbol===r.symbol);const m=r.manual==null||r.manual===''?undefined:Number(r.manual)||0;return {...r,units:Number(r.units)||0,manual:m,ref:old&&Number(old.manual)===m?old.ref:undefined}})})} style={{...btn(true),flex:2}}>Save</button>
    <button onClick={()=>onDone(null)} style={{...btn(false),flex:1}}>Cancel</button>
   </div>
  </main>
@@ -120,6 +137,7 @@ function App(){
   document.addEventListener('visibilitychange',tick)
   return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',tick)}
  },[])
+ useEffect(()=>{if(!today)return;const x=stamp(h,live,today);if(x!==h){save(x);setH(x)}},[today,live,h])
  if(editing)return <Editor h={h} onDone={x=>{if(x){save(x);setH(x)}setEditing(false)}}/>
  if(!today)return <main style={{minHeight:'100vh',background:C.ground,color:C.ink,fontFamily:FONT,padding:24}}>{err?"Today's call isn't ready yet. It appears after the first evening run.":'Loading…'}</main>
  return <BriefView d={today} liveSlot={<LiveStrip live={live}/>} planSlot={<Plan h={h} live={live} today={today} onEdit={()=>setEditing(true)}/>}/>

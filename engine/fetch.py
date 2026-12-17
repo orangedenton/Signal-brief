@@ -16,7 +16,10 @@ UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/60
                     "Version/17.0 Safari/605.1.15", "Accept": "application/json"}
 
 
-def get_json(url, timeout=20, tries=3):
+ERRORS = {}
+
+
+def get_json(url, timeout=15, tries=2):
     last = None
     for k in range(tries):
         try:
@@ -25,7 +28,10 @@ def get_json(url, timeout=20, tries=3):
                 return json.loads(r.read())
         except Exception as e:  # noqa: BLE001 - retried, then reported by caller
             last = e
-            time.sleep(1.5 * (k + 1))
+            time.sleep(1.0 * (k + 1))
+    host = urllib.parse.urlparse(url).netloc
+    ERRORS[host] = ERRORS.get(host, 0) + 1
+    ERRORS.setdefault(host + " last", str(last)[:80])
     raise last
 
 
@@ -80,7 +86,7 @@ def _fx_rows():
         return rows
 
 
-def history(symbols, workers=6):
+def history(symbols, workers=12):
     """Returns ({symbol: rows}, {symbol: source}, [missing]). USD listings only, except
     symbols ending in .L (London), which are converted to GBP rows."""
     out, src, missing = {}, {}, []
@@ -88,9 +94,9 @@ def history(symbols, workers=6):
     def one(s):
         if s == "GBPUSD=X":
             return s, _fx_rows(), "fx"
-        for name, fn in (("yahoo", _yahoo_rows), ("nasdaq", _nasdaq_rows), ("cboe", _cboe_rows)):
-            if name != "yahoo" and s.endswith(".L"):
-                break
+        order = (("yahoo", _yahoo_rows),) if s.endswith(".L") else \
+            (("cboe", _cboe_rows), ("yahoo", _yahoo_rows), ("nasdaq", _nasdaq_rows))
+        for name, fn in order:
             try:
                 rows, cur = fn(s)
                 if len(rows) >= 200 and (cur == "USD" or s.endswith(".L")):
@@ -105,23 +111,53 @@ def history(symbols, workers=6):
                 out[s], src[s] = rows, name
             else:
                 missing.append(s)
+    from collections import Counter
+    print("sources", dict(Counter(src.values())), "errors", ERRORS, flush=True)
     return out, src, missing
 
 
+def _cboe_quote(s):
+    d = get_json(f"https://cdn.cboe.com/api/global/delayed_quotes/quotes/{s}.json")["data"]
+    price = d.get("current_price") or d.get("last_trade_price") or d.get("close")
+    prev = d.get("prev_day_close") or d.get("previous_close")
+    t = d.get("last_trade_time") or d.get("timestamp") or ""
+    return {"price": float(price), "prev_close": float(prev), "currency": "USD", "time": str(t)[:16], "src": "cboe"}
+
+
+def _yahoo_quote(s):
+    j = get_json("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(s) + "?interval=5m&range=1d")
+    m = j["chart"]["result"][0]["meta"]
+    k = 0.01 if m.get("currency") == "GBp" else 1.0
+    return {"price": m["regularMarketPrice"] * k,
+            "prev_close": (m.get("chartPreviousClose") or m.get("previousClose")) * k,
+            "currency": "GBP" if m.get("currency") in ("GBp", "GBP") else m.get("currency"),
+            "time": datetime.fromtimestamp(m["regularMarketTime"], timezone.utc).isoformat(timespec="minutes"), "src": "yahoo"}
+
+
+def _fx_quote():
+    j = get_json("https://api.frankfurter.dev/v1/latest?base=GBP&symbols=USD")
+    prev = get_json(f"https://api.frankfurter.dev/v1/{date.today() - timedelta(days=7)}..?base=GBP&symbols=USD")
+    days = sorted(prev["rates"])
+    p0 = prev["rates"][days[-2]]["USD"] if len(days) > 1 else j["rates"]["USD"]
+    return {"price": j["rates"]["USD"], "prev_close": p0, "currency": "USD", "time": j["date"], "src": "ecb"}
+
+
 def quotes(symbols, workers=6):
-    """Live (delayed) quotes: {symbol: {price, prev_close, currency, time}} in the
-    listing's currency (GBp converted to GBP)."""
+    """Delayed quotes: {symbol: {price, prev_close, currency, time, src}}; GBp -> GBP."""
     def one(s):
-        try:
-            j = get_json("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(s) +
-                         "?interval=5m&range=1d", tries=2)
-            m = j["chart"]["result"][0]["meta"]
-            k = 0.01 if m.get("currency") == "GBp" else 1.0
-            return s, {"price": m["regularMarketPrice"] * k,
-                       "prev_close": (m.get("chartPreviousClose") or m.get("previousClose")) * k,
-                       "currency": "GBP" if m.get("currency") in ("GBp", "GBP") else m.get("currency"),
-                       "time": datetime.fromtimestamp(m["regularMarketTime"], timezone.utc).isoformat(timespec="minutes")}
-        except Exception:
-            return s, None
+        if s == "GBPUSD=X":
+            tries = (_fx_quote, lambda: _yahoo_quote(s))
+        elif s.endswith(".L"):
+            tries = (lambda: _yahoo_quote(s),)
+        else:
+            tries = (lambda: _cboe_quote(s), lambda: _yahoo_quote(s))
+        for fn in tries:
+            try:
+                return s, fn()
+            except Exception:
+                continue
+        return s, None
     with concurrent.futures.ThreadPoolExecutor(workers) as pool:
-        return {s: q for s, q in pool.map(one, symbols) if q}
+        out = {s: q for s, q in pool.map(one, symbols) if q}
+    print("quote errors", ERRORS, flush=True)
+    return out
