@@ -27,7 +27,7 @@ jobs:
         with: {path: alert_state, key: "alerts-${{ github.run_id }}", restore-keys: "alerts-"}
       - name: Live quotes
         env:
-          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS' }}
+          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS,ANT' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/live.py site
       - uses: actions/cache/save@v4

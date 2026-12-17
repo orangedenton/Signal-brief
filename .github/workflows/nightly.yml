@@ -32,7 +32,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SB_FORCE: ${{ inputs.force }}
-          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS' }}
+          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS,ANT' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/nightly.py --fetch
       - name: Save the record
@@ -44,7 +44,7 @@ jobs:
           git push
       - name: Live quotes
         env:
-          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS' }}
+          WATCH: ${{ vars.WATCH || 'GOOGL,ASTS,ANT' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python engine/live.py site
       - run: python engine/build_site.py site

@@ -27,7 +27,7 @@ MIN_PRICE, MIN_DOLLAR_VOL = 1.0, 5e6
 HOLD_DAYS, TARGET = 20, 1.0           # paper rule: sell at +100%, otherwise after 20 sessions
 MAX_PER_DAY = 5
 EXCLUDED = {"IQV"}
-SEC_UA = {"User-Agent": "SignalBrief personal research signalbrief@users.noreply.github.com", "Accept": "*/*"}
+SEC_UA = {"User-Agent": "SignalBrief research contact@example.com", "Accept": "*/*"}
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 
 
@@ -91,10 +91,19 @@ def movers(scr):
     return ideas
 
 
-def _sec_get(url):
-    req = urllib.request.Request(url, headers=SEC_UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+def _sec_get(url, tries=3):
+    import time
+    last = None
+    for k in range(tries):
+        try:
+            time.sleep(0.3)  # SEC asks for no more than 10 requests a second
+            req = urllib.request.Request(url, headers=SEC_UA)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception as e:
+            last = e
+            time.sleep(3 * (k + 1))
+    raise last
 
 
 def fda(day, scr, horizon=21):
@@ -147,7 +156,8 @@ def ipos(day, scr):
         except Exception:
             continue
         for r in rows:
-            if r["status"] != "priced" or (r["size"] or 0) < 100e6 or not r["date"] or r["symbol"] not in scr:
+            if (r["status"] != "priced" or (r["size"] or 0) < 100e6 or not r["date"] or r["symbol"] not in scr
+                    or scr[r["symbol"]]["cap"] > 20e9):  # wild cards are small: skip giant listings
                 continue
             age = (date.fromisoformat(day) - date.fromisoformat(r["date"])).days
             offer = _num(r["price"])
