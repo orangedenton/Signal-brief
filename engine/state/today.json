@@ -1,6 +1,6 @@
 {
  "as_of_close": "2026-12-16",
- "generated_utc": "2026-12-17T18:16:54+00:00",
+ "generated_utc": "2026-12-17T19:52:30+00:00",
  "call": "rust",
  "headline": "Hold steady.",
  "summary": "Global shares are 10.6% below their recent high. Falls like this are part of investing.",
@@ -1070,6 +1070,108 @@
    "2026-12-23"
   ]
  ],
- "context_errors": [],
+ "wild": {
+  "ideas": [
+   {
+    "kind": "rocket",
+    "symbol": "FRVO",
+    "name": "Fervo Energy Company",
+    "price": 16.565,
+    "cap": 4887020397.0,
+    "headline": "Fervo Energy Company jumped 23% today.",
+    "detail": "A $4.9bn company with $370m of shares traded today, about 3 times its usual trading.",
+    "risk": "Shares that jump like this lose money on average afterwards. A bet on the run continuing."
+   },
+   {
+    "kind": "rocket",
+    "symbol": "LIDR",
+    "name": "AEye Inc.",
+    "price": 1.085,
+    "cap": 50786901.0,
+    "headline": "AEye Inc. jumped 85% today.",
+    "detail": "A $51m company with $216m of shares traded today, about 404 times its usual trading.",
+    "risk": "Shares that jump like this lose money on average afterwards. A bet on the run continuing."
+   },
+   {
+    "kind": "washout",
+    "symbol": "ANNX",
+    "name": "Annexon Inc.",
+    "price": 1.535,
+    "cap": 292822715.0,
+    "headline": "Annexon Inc. fell 45% today.",
+    "detail": "A $293m company with $65m traded in the sell-off.",
+    "risk": "A bet on a bounce. Some recover part of the fall within weeks; many keep falling."
+   },
+   {
+    "kind": "ipo",
+    "symbol": "ANT",
+    "name": "Anthropic, PBC",
+    "price": 131.475,
+    "cap": 1738052468237.0,
+    "headline": "Anthropic, PBC is up 58% since listing.",
+    "detail": "Listed 27 days ago at $83.00, raising $81.3bn.",
+    "risk": "New listings swing hard for months, and many end their first year below the offer price."
+   }
+  ],
+  "odds": {
+   "n": 0,
+   "text": "No finished wild cards yet. The app tracks every one, on paper, with the same rule."
+  },
+  "prices": {
+   "FRVO": 16.565,
+   "LIDR": 1.085,
+   "ANNX": 1.535,
+   "ANT": 131.475
+  },
+  "track": [
+   {
+    "symbol": "FRVO",
+    "kind": "rocket",
+    "opened": "2026-12-16",
+    "entry": 16.565,
+    "last": 16.565,
+    "best": 0.0,
+    "closed": null,
+    "result": null,
+    "how": null
+   },
+   {
+    "symbol": "LIDR",
+    "kind": "rocket",
+    "opened": "2026-12-16",
+    "entry": 1.085,
+    "last": 1.085,
+    "best": 0.0,
+    "closed": null,
+    "result": null,
+    "how": null
+   },
+   {
+    "symbol": "ANNX",
+    "kind": "washout",
+    "opened": "2026-12-16",
+    "entry": 1.535,
+    "last": 1.535,
+    "best": 0.0,
+    "closed": null,
+    "result": null,
+    "how": null
+   },
+   {
+    "symbol": "ANT",
+    "kind": "ipo",
+    "opened": "2026-12-16",
+    "entry": 131.475,
+    "last": 131.475,
+    "best": 0.0,
+    "closed": null,
+    "result": null,
+    "how": null
+   }
+  ]
+ },
+ "context_errors": [
+  "wild fda: HTTP Error 403: Forbidden"
+ ],
  "record_hash": "6948af4ab407e0601f76274ba6a9da2f0f84b93dd930ace6769bf9f7d5aafab7"
 }
