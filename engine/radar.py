@@ -81,7 +81,7 @@ TEXT = {
         "watch": ("Investors are getting nervous.", "The volatility index (VIX) is above its usual range.",
                   "Expect bigger daily swings. Nothing to do."),
         "stress": ("Fear is high.", "The volatility index (VIX) is at levels seen in sell-offs.",
-                   "Big swings both ways. Selling now usually locks in losses."),
+                   "Fear spikes were usually followed by better-than-normal returns, though not always. Don't sell; keep your plan."),
     },
     "credit": {
         "name": "Credit",
@@ -90,7 +90,7 @@ TEXT = {
                   "Lenders are asking for more extra interest than three months ago.",
                   "An early warning, not a reason to act."),
         "stress": ("Credit stress is rising fast.", "Lenders sharply raised the extra interest they demand.",
-                   "This often comes before bigger falls. Keep your plan; avoid new speculative bets."),
+                   "Expect bigger swings for a while. Keep your plan; hold off on new speculative bets."),
     },
     "curve": {
         "name": "Rates",
@@ -123,11 +123,14 @@ def base_rate_text(key, base):
     nrm = (base or {}).get("normal")
     if not b or not b.get("n"):
         return None
-    h = b["h63"]
-    out = (f"Since {b['since']} this happened {b['n']} times. Three months later shares were higher "
-           f"{h['up']} times (median {'+' if h['median'] >= 0 else '−'}{abs(h['median']) * 100:.1f}%).")
+    sign = lambda x: ("+" if x >= 0 else "−") + f"{abs(x) * 100:.0f}%"  # noqa: E731
+    h3, h12 = b["h63"], b["h252"]
+    out = (f"Since {b['since']} this happened {b['n']} times. Shares were higher 3 months later in "
+           f"{h3['up']} of {h3['n']} (median {sign(h3['median'])}), and a year later in {h12['up']} of {h12['n']} "
+           f"(median {sign(h12['median'])}).")
     if nrm:
-        out += f" In a normal 3-month spell: higher {round(nrm['h63']['share_up'] * 10)} times in 10."
+        out += (f" In an ordinary period: {round(nrm['h63']['share_up'] * 10)} in 10 after 3 months (median "
+                f"{sign(nrm['h63']['median'])}), {round(nrm['h252']['share_up'] * 10)} in 10 after a year (median {sign(nrm['h252']['median'])}).")
     return out
 
 
@@ -275,6 +278,7 @@ def gauges(vt_levels, breadth_now, series, base=None):
         shift = {"key": "shift", "name": "Shift", "state": "stress",
                  "headline": "Market shift detected.",
                  "detail": f"Several warning gauges turned at once: {names}.",
-                 "for_you": "This is when discipline pays. Keep your plan, avoid new speculative bets, keep topping up as planned.",
+                 "for_you": "In the past these moments rewarded people who kept investing, though some got worse first. "
+                            "Keep topping up your core fund as planned, or sooner; don't sell.",
                  "action": "Be aware", "base_rate": base_rate_text("shift", base)}
     return cards, shift
