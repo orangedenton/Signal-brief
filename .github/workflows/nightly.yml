@@ -53,6 +53,13 @@ jobs:
         with: {path: site}
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Retry publishing once if GitHub had a hiccup
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
       - name: Warn if tonight's update failed
         if: failure()
         env: {NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"}
