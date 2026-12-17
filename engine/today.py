@@ -164,9 +164,9 @@ def plan_check(h, P):
 
 
 SUMMARY = {
-    "green": "Nothing cleared the bar today, so there's nothing to act on.",
+    "green": "Markets are behaving normally and nothing needs a decision from you.",
     "grey": "Some prices were missing or late, so nothing is judged today.",
-    "gold": "This quarter's momentum picks are due. Paper trial only.",
+    "gold": "This quarter's experiment picks are in. They're tracked on paper only.",
 }
 
 
@@ -199,10 +199,11 @@ def build(P=None, t=None, H=None, paper_event=None, paper_summary=None, watch=()
                        "sleeve_over_cap": bool(plan and plan["new_ideas_paused"])}
     else:
         call = "green"
-    raw = pick_items(big_moves(P, t, mine), results_today(P, t), plan_syms=mine)
-    if call == "rust":
-        raw = [{"kind": "market", "sym": "VT", "name": "Global shares", "fall_from_high": m["fall"]}] + raw[:2]
-    items = write_items(raw)
+    moves = big_moves(P, t, mine)
+    # Today shows only what concerns you: your own shares. Big moves elsewhere go to the
+    # Market tab as "biggest movers among large companies", where they read as context.
+    items = write_items(sorted([x for x in moves if x.get("mine")], key=lambda x: -x["sigma"])[:3])
+    movers = write_items(sorted([x for x in moves if not x.get("mine")], key=lambda x: -abs(x["ret"]))[:5])
     summary = SUMMARY.get(call) or f"Global shares are {wpct(m['fall'])} below their recent high. Falls like this are part of investing."
     return {
         "as_of_close": P.dates[t],
@@ -221,6 +222,7 @@ def build(P=None, t=None, H=None, paper_event=None, paper_summary=None, watch=()
         "opportunity": opportunity,
         "paper_trial": paper_summary,
         "happening": items,
+        "movers": movers,
         "plan": plan,
         "data_check": check,
     }

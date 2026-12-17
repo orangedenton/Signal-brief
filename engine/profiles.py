@@ -188,40 +188,63 @@ def case_from_facts(p):
     return {"for": pro, "against": con}
 
 
-# ---------- optional AI research ----------
-AI_PROMPT = """You are a sceptical equity analyst writing for a UK beginner who may bet £10-20 on {name} ({sym}).
+# ---------- AI research (free: GitHub Models inside GitHub Actions) ----------
+AI_SYSTEM = """You are a sceptical equity analyst writing for a UK beginner who might bet £10-20 for fun.
+Use the FACTS provided. You may add well-established general knowledge about the company, its products or the drug
+and its history, but never invent numbers, dates or events, and say "unclear" when you don't know.
+Plain English, short sentences, no jargon. Never tell the reader to buy or sell."""
+
+AI_USER = """Company: {name} ({sym})
 Why it's on the list today: {why}
-Facts we have: {facts}
-Use web search to check recent, reliable sources. Then answer in plain English, short sentences, no jargon:
-- pitch: how this company could win (2 sentences)
-- upside: what a win could mean for the share price, only if a source or the facts support a number; else say it's unclear
-- risks: the 2-3 biggest ways this goes wrong
-- evidence: for drug companies, how strong the trial evidence is and any red flags (failed or mixed trials, FDA pushback,
-  advisory committee votes, short-seller reports, controversies like aducanumab's 2021 approval); for others, the quality of the story
-- verdict: one of "Pure gamble", "Speculative with a real case", "Avoid"
-- sources: up to 4 URLs you used
-Never tell the reader to buy or sell. Return only JSON with keys pitch, upside, risks (list), evidence, verdict, sources (list)."""
+FACTS (JSON): {facts}
+
+Return only JSON with these keys:
+"what": one sentence a 12-year-old would understand about what the company does and who pays it,
+"pitch": how the company could win, 2 sentences,
+"upside": what a win could mean for the share price, using only the analysts' targets or other numbers in FACTS; else "unclear",
+"risks": a list of the 2-3 biggest ways this goes wrong,
+"evidence": for drug companies, how strong the trial evidence in FACTS looks and any red flags you know of (failed or mixed trials,
+  FDA pushback, controversies like aducanumab's 2021 approval); for others, how solid the story looks,
+"verdict": exactly one of "Pure gamble", "Speculative with a real case", "Avoid",
+"confidence": "low", "medium" or "high" """
+
+GH_MODELS = ["openai/gpt-4.1", "openai/gpt-4.1-mini", "openai/gpt-4o-mini"]
+
+
+def _chat_github(system, user):
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        return None, None
+    last = None
+    for model in GH_MODELS:
+        body = {"model": model, "temperature": 0.2, "max_tokens": 900,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                                              "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                out = json.loads(r.read())
+            return out["choices"][0]["message"]["content"], model
+        except Exception as e:
+            last = e
+            continue
+    raise last
 
 
 def ai_research(sym, name, why, facts):
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    if not key:
+    """Free AI write-up from the facts gathered tonight. Returns None when no model is available."""
+    text, model = _chat_github(AI_SYSTEM, AI_USER.format(name=name, sym=sym, why=why, facts=json.dumps(facts)[:6000]))
+    if not text:
         return None
-    body = {"model": MODEL, "max_tokens": 1500,
-            "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}],
-            "messages": [{"role": "user", "content": AI_PROMPT.format(name=name, sym=sym, why=why,
-                                                                       facts=json.dumps(facts)[:3000])}]}
-    req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(body).encode(),
-                                 headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        out = json.loads(r.read())
-    text = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
     res = json.loads(text[text.find("{"): text.rfind("}") + 1])
-    banned = re.compile(r"\b(buy|sell) (it|now|this|the stock|shares)\b|guarantee", re.I)
-    for k in ("pitch", "upside", "evidence"):
-        if banned.search(str(res.get(k, ""))):
-            res[k] = ""
-    res["sources"] = [u for u in res.get("sources", []) if isinstance(u, str) and u.startswith("https://")][:4]
+    banned = re.compile(r"\b(buy|sell) (it|now|this|the stock|shares|the shares)\b|\bguarantee", re.I)
+    for k in ("what", "pitch", "upside", "evidence"):
+        v = str(res.get(k, "") or "")
+        res[k] = "" if banned.search(v) else v[:600]
+    res["risks"] = [str(x)[:240] for x in (res.get("risks") or []) if not banned.search(str(x))][:3]
     res["verdict"] = res.get("verdict") if res.get("verdict") in ("Pure gamble", "Speculative with a real case", "Avoid") else "Pure gamble"
-    res["by"] = "AI research (Claude), checked against no one: may contain errors"
+    res["confidence"] = res.get("confidence") if res.get("confidence") in ("low", "medium", "high") else "low"
+    res["sources"] = []
+    res["by"] = f"AI summary ({model.split('/')[-1]}) from the facts on this page. It can be wrong: check the filing and news links."
     return res

@@ -46,9 +46,9 @@ def template(item):
         else:
             head = f"{f['name']} {'rose' if f['ret'] > 0 else 'fell'} {pct(f['ret'])}"
         if f.get("mine"):
-            detail = "You own this. Bigger than its usual day." if f["sigma"] < 3 else "You own this. An unusually big move."
+            detail = "Bigger than its usual day." if f["sigma"] < 3 else "An unusually big move for it."
         else:
-            detail = "Much bigger than its usual day."
+            detail = "One of the biggest moves among large US companies today."
         return {"headline": head, "detail": detail, "action": "No action"}
     if f["kind"] == "results":
         return {"headline": f"{f['name']} reported results", "detail": "The company published its latest results.",
@@ -72,6 +72,7 @@ share shares stock stocks company market markets sector wide broad whole
 context only aware worth noting note plan picks holdings holding outside part
 calm quiet busy busier quieter sharp sharper steady larger-than-usual
 much more less very fairly quite
+one among us companies
 """.split())
 INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"), None)
 
@@ -129,7 +130,8 @@ def for_you(f):
         return "Keep your plan. Selling in a fall usually locks in losses."
     if f["kind"] == "results":
         return "Context only. No action."
-    return "Not in your plan. No action." if not f.get("mine") else "You own this. Check the news before deciding anything."
+    return ("You don't own it, so nothing to do. Tap to see what the company does and why it moved."
+            if not f.get("mine") else "You own this. Tap for the news and the numbers before deciding anything.")
 
 
 def write(facts, model_call=None):

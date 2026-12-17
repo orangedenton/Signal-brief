@@ -88,13 +88,14 @@ function personalise(today:any,h:Holdings){
  const own=(syms:any)=>(syms||[]).some((x:string)=>mine.has(String(x).toUpperCase()))
  const recent=(today?.recent||[]).map((c:any)=>own(c.symbols)?{...c,mine:true,for_you:'You own this. Results can move it a lot. Check the news before deciding anything.'}:c)
  const moves=(today?.happening||[]).map((i:any)=>{const s=i.facts?.sym;return s&&mine.has(String(s).toUpperCase())?{...i,mine:true,for_you:'You own this. Check the news before deciding anything.'}:i})
- const items=[...moves.filter((i:any)=>i.facts?.kind==='market'),...recent,...moves.filter((i:any)=>i.facts?.kind!=='market')].slice(0,4)
+ const mineItems=[...moves.filter((i:any)=>i.mine),...recent.filter((c:any)=>c.mine)].slice(0,4)
+ const worth=recent.filter((c:any)=>!c.mine).slice(0,3)
  const yours=(today?.earnings_calendar||[]).filter(([s]:[string,string])=>mine.has(s.toUpperCase())).map(([s,d]:[string,string])=>({
   kind:'earnings',mine:true,sym:s,date:d,headline:`${mine.get(s.toUpperCase())} reports results ${dayWord(d)}.`,detail:'Results days often bring bigger moves than usual.',
   for_you:'You own this. No action needed; just expect a bigger swing.'}))
  const ahead=[...yours,...(today?.ahead||[]).filter((c:any)=>!(c.kind==='earnings'&&own(c.symbols)&&c.symbols.length===1))]
   .sort((a:any,b:any)=>(a.date||'').localeCompare(b.date||''))
- return {items,ahead}
+ return {mineItems,worth,ahead}
 }
 
 // ===== Building blocks =====
@@ -164,23 +165,26 @@ function Hero({d}:{d:any}){
  </div>
 }
 
-function TodayTab({d,live,pf,items,ahead,go}:{d:any,live:any,pf:any,items:any[],ahead:any[],go:(t:string)=>void}){
+function Hint({children}:{children:any}){return <div style={{fontSize:12.5,color:C.sub,margin:'-4px 4px 10px',lineHeight:1.4}}>{children}</div>}
+
+function TodayTab({d,live,pf,mineItems,worth,ahead,go}:{d:any,live:any,pf:any,mineItems:any[],worth:any[],ahead:any[],go:(t:string)=>void}){
  const q=live?.quotes?.VT,chg=q?.price&&q?.prev_close?q.price/q.prev_close-1:null
  const o=d.call==='gold'&&Array.isArray(d.opportunity?.names)?d.opportunity:null
+ const wrap=(d.market_news||[]).filter((n:any)=>safe(n.url))
  return <>
   <Hero d={d}/>
   {d.shift&&<div style={{...card,marginTop:12,border:`1px solid ${C.red}`}}>
    <Row icon="alert" tone={C.red} title={d.shift.headline} detail={d.shift.detail} forYou={d.shift.for_you} open={{explain:'shift',item:d.shift}}/>
   </div>}
   {o&&<div style={{...card,marginTop:12,border:`1px solid ${C.amber}`}}>
-   <Row icon="spark" tone={C.amber} title="Quarterly momentum picks" tag="Paper" detail={o.names.join(', ')}
-    forYou="Not proven yet. Followed on paper for 12 quarters before it can be called a strong case."/>
+   <Row icon="spark" tone={C.amber} title="Experiment picks are in" tag="Paper" detail={o.names.join(', ')}
+    forYou="A stock-picking rule we're testing on paper. No real money until it proves itself." open={{explain:'experiment'}}/>
   </div>}
   <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginTop:12}}>
    <button onClick={()=>go('market')} style={{...card,border:0,color:C.ink,textAlign:'left',font:'inherit',cursor:'pointer'}}>
-    <div style={{fontSize:12.5,color:C.sub}}>Global shares</div>
-    <div style={{fontSize:22,fontWeight:700,marginTop:4,color:chg==null?C.ink:chg>=0?C.green:C.red}}>{chg==null?'—':sgn(chg)}</div>
-    <div style={{fontSize:11.5,color:C.sub}}>{chg==null?'Live price when markets open':'today, live'}</div>
+    <div style={{fontSize:12.5,color:C.sub}}>World shares today</div>
+    <div style={{fontSize:22,fontWeight:700,marginTop:4,color:chg==null?C.ink:chg>=0?C.green:C.red}}>{chg==null?'Closed':sgn(chg)}</div>
+    <div style={{fontSize:11.5,color:C.sub}}>{chg==null?'Live when markets open':'since yesterday\'s close'}</div>
    </button>
    <button onClick={()=>go('portfolio')} style={{...card,border:0,color:C.ink,textAlign:'left',font:'inherit',cursor:'pointer'}}>
     <div style={{fontSize:12.5,color:C.sub}}>Your money</div>
@@ -188,58 +192,80 @@ function TodayTab({d,live,pf,items,ahead,go}:{d:any,live:any,pf:any,items:any[],
     <div style={{fontSize:11.5,color:pf.day?pf.day>=0?C.green:C.red:C.sub}}>{pf.total?(pf.day?`${pf.day>=0?'+':'−'}${gbp(Math.abs(pf.day))} today`:pf.ok?'Plan on track':'Plan off target'):'Add your holdings'}</div>
    </button>
   </div>
-  {items.length>0&&<Section title="What's happening">
+  {wrap.length>0&&<Section title="Why markets moved">
+   <Hint>Today's market stories, so the numbers make sense.</Hint>
    <div style={{...card,paddingTop:4,paddingBottom:4}}>
-    {items.map((i:any,n:number)=>{
-     const f=i.facts||{},isMove=f.kind==='move',[ic,tone]=f.kind==='market'?['down',C.red]:isMove?[f.ret>0?'up':'down',f.ret>0?C.green:C.red]:kindIcon(i)
-     const why=i.why&&/^https:\/\/www\.nasdaq\.com\/articles\//.test(i.why.url)?<a href={i.why.url} target="_blank" rel="noreferrer" style={{display:'block',marginTop:4,fontSize:13,color:C.blue}}>Why: {i.why.title}</a>:null
-     return <div key={n} className="rowwrap"><Row icon={ic} tone={tone} title={i.headline} detail={i.detail} forYou={i.for_you} tag={i.mine?'Yours':undefined} extra={why} open={{sym:f.sym||i.symbols?.[0],item:i,explain:f.kind==='market'?'trend':i.kind}}/></div>})}
+    {wrap.map((n:any,k:number)=><a key={k} className="row" href={n.url} target="_blank" rel="noreferrer" style={{display:'flex',gap:12,padding:'12px 0',color:C.ink,textDecoration:'none'}}>
+     <Badge n="doc" color={C.sub}/><div style={{flex:1}}><div style={{fontSize:15,fontWeight:600,lineHeight:1.3}}>{n.headline}</div><div style={{fontSize:12.5,color:C.sub,marginTop:2}}>{n.detail} · Read the article</div></div></a>)}
    </div>
   </Section>}
-  {ahead.length>0&&<Section title="Next up" right={<button onClick={()=>go('events')} style={{border:0,background:'none',color:C.blue,font:'inherit',fontSize:14,fontWeight:600,minHeight:44}}>See all</button>}>
+  {mineItems.length>0&&<Section title="Your shares">
+   <Hint>Only shown when something you own has a bigger day than usual or reports results.</Hint>
    <div style={{...card,paddingTop:4,paddingBottom:4}}>
-    {ahead.slice(0,2).map((c:any,n:number)=>{const [ic,tone]=kindIcon(c);return <Row key={n} icon={ic} tone={tone} title={c.headline} forYou={c.for_you} tag={c.mine?'Yours':undefined} open={{sym:c.sym||c.symbols?.[0],item:c,explain:c.kind}}/>})}
+    {mineItems.map((i:any,n:number)=>{const f=i.facts||{},isMove=f.kind==='move',[ic,tone]=isMove?[f.ret>0?'up':'down',f.ret>0?C.green:C.red]:kindIcon(i)
+     const why=i.why&&safe(i.why.url)?<a href={i.why.url} target="_blank" rel="noreferrer" onClick={(e:any)=>e.stopPropagation()} style={{display:'block',marginTop:4,fontSize:13,color:C.blue}}>Why: {i.why.title}</a>:null
+     return <div key={n} className="rowwrap"><Row icon={ic} tone={tone} title={i.headline} detail={i.detail} forYou={i.for_you} extra={why} open={{sym:f.sym||i.symbols?.[0],item:i,explain:i.kind}}/></div>})}
+   </div>
+  </Section>}
+  {worth.length>0&&<Section title="Worth knowing">
+   <Hint>Big company results and economic news from today that can move the whole market.</Hint>
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {worth.map((c:any,n:number)=>{const [ic,tone]=kindIcon(c);return <div key={n} className="rowwrap"><Row icon={ic} tone={tone} title={c.headline} detail={c.detail} forYou={c.for_you} open={{sym:c.symbols?.[0],item:c,explain:c.kind}}/></div>})}
+   </div>
+  </Section>}
+  {ahead.length>0&&<Section title="Coming up" right={<button onClick={()=>go('events')} style={{border:0,background:'none',color:C.blue,font:'inherit',fontSize:14,fontWeight:600,minHeight:44}}>All events</button>}>
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {ahead.slice(0,2).map((c:any,n:number)=>{const [ic,tone]=kindIcon(c);return <div key={n} className="rowwrap"><Row icon={ic} tone={tone} title={c.headline} forYou={c.for_you} tag={c.mine?'Yours':undefined} open={{sym:c.sym||c.symbols?.[0],item:c,explain:c.kind}}/></div>})}
    </div>
   </Section>}
  </>
 }
 
+const GAUGE:any={trend:['Trend','Are prices heading up or down?'],fear:['Fear','How nervous are investors?'],credit:['Borrowing stress','Are lenders getting worried?'],
+ curve:['Recession signal','What interest rates say about the economy'],fx:['Pound vs dollar','How currency changes your £ values'],breadth:['Breadth','How many shares are rising?']}
 function MarketTab({d}:{d:any}){
- const m=d.market||{},cards=d.radar||[]
+ const m=d.market||{},cards=d.radar||[],movers=d.movers||[]
  const [open,setOpen]=useState<string|null>(cards.find((c:any)=>c.state==='stress')?.key||null)
  const line=m.state==='stressed'?(m.return_5d<0?'Falling sharply':'Under stress'):m.state==='calm'?'Calm and rising':m.above_200d?'Rising, normal swings':'Drifting lower'
- const sw=m.swing_percentile==null?'—':m.swing_percentile<.5?'Small':m.swing_percentile<.9?'Normal':'Big'
+ const sw=m.swing_percentile==null?'—':m.swing_percentile<.5?'Smaller than usual':m.swing_percentile<.9?'Normal':'Bigger than usual'
+ const sp=m.spark_gbp||[],ch3=sp.length>1?sp[sp.length-1]/sp[0]-1:null
  const sel=cards.find((c:any)=>c.key===open)
  const icons:any={trend:'trend',fear:'fear',credit:'credit',curve:'curve',fx:'fx',breadth:'breadth'}
  return <>
   <div style={card}>
-   <div style={{fontSize:12.5,color:C.sub}}>Global shares</div>
+   <div style={{fontSize:12.5,color:C.sub}}>World shares (global index fund, in £)</div>
    <div style={{fontSize:24,fontWeight:700,marginTop:2}}>{line}</div>
-   <div style={{marginTop:10}}><Spark values={m.spark_gbp} color={d.call==='rust'?C.red:C.green}/></div>
+   <div style={{marginTop:10}}><Spark values={sp} color={d.call==='rust'?C.red:C.green}/></div>
+   <div style={{display:'flex',justifyContent:'space-between',fontSize:11.5,color:C.sub}}><span>3 months ago</span><span>{ch3!=null?`${sgn(ch3)} over 3 months`:''}</span><span>Last close</span></div>
    <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,marginTop:12}}>
-    {[['5 days',m.return_5d==null?'—':sgn(m.return_5d)],['Swings',sw],['In uptrend',m.breadth==null?'—':Math.round(m.breadth*100)+'%']].map(([a,b])=>
-     <div key={a} style={{background:C.card2,borderRadius:12,padding:'8px 10px'}}><div style={{fontSize:11.5,color:C.sub}}>{a}</div><div style={{fontSize:16,fontWeight:700}}>{b}</div></div>)}
+    {[['Last 5 days',m.return_5d==null?'—':sgn(m.return_5d)],['Daily swings',sw],['Shares rising',m.breadth==null?'—':Math.round(m.breadth*100)+'%']].map(([a,b])=>
+     <div key={a} style={{background:C.card2,borderRadius:12,padding:'8px 10px'}}><div style={{fontSize:11.5,color:C.sub}}>{a}</div><div style={{fontSize:14.5,fontWeight:700,lineHeight:1.25}}>{b}</div></div>)}
    </div>
   </div>
-  {d.shift&&<div style={{...card,marginTop:12,border:`1px solid ${C.red}`}}><Row icon="alert" tone={C.red} title={d.shift.headline} detail={d.shift.detail} forYou={d.shift.for_you}
-   extra={d.shift.base_rate&&<div style={{fontSize:12,color:C.sub,marginTop:6,lineHeight:1.4}}>History: {d.shift.base_rate}</div>}/></div>}
-  {cards.length>0&&<Section title="Market radar" right={<span style={{fontSize:13,color:C.sub}}>{cards.filter((c:any)=>c.state!=='calm').length} of {cards.length} need a look</span>}>
-   <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:10}}>
-    {cards.map((c:any)=>{const s=STATE[c.state];return <button key={c.key} onClick={()=>setOpen(open===c.key?null:c.key)} aria-pressed={open===c.key}
-     style={{...card,padding:12,border:`1.5px solid ${open===c.key?s.c:'transparent'}`,color:C.ink,font:'inherit',textAlign:'left',display:'flex',flexDirection:'column',gap:8,cursor:'pointer'}}>
+  {d.shift&&<div style={{...card,marginTop:12,border:`1px solid ${C.red}`}}><Row icon="alert" tone={C.red} title={d.shift.headline} detail={d.shift.detail} forYou={d.shift.for_you} open={{explain:'shift',item:d.shift}}/></div>}
+  {cards.length>0&&<Section title="Warning lights" right={<span style={{fontSize:13,color:C.sub}}>{cards.filter((c:any)=>c.state!=='calm').length} of {cards.length} lit</span>}>
+   <Hint>Six gauges professionals watch. Green is calm, amber means watch, red is a warning. Tap one to see what it means for you.</Hint>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10}}>
+    {cards.map((c:any)=>{const s=STATE[c.state],g=GAUGE[c.key]||[c.name,''];return <button key={c.key} onClick={()=>setOpen(open===c.key?null:c.key)} aria-pressed={open===c.key}
+     style={{...card,padding:12,border:`1.5px solid ${open===c.key?s.c:'transparent'}`,color:C.ink,font:'inherit',textAlign:'left',display:'flex',gap:10,alignItems:'flex-start',cursor:'pointer'}}>
      <Badge n={icons[c.key]||'market'} color={s.c} size={32}/>
-     <span style={{fontSize:13,fontWeight:600}}>{c.name}</span>
-     <span style={{fontSize:11.5,fontWeight:700,color:s.c}}>{s.t}</span>
+     <span style={{display:'flex',flexDirection:'column',gap:2,minWidth:0}}><span style={{fontSize:13.5,fontWeight:700}}>{g[0]}</span><span style={{fontSize:11.5,color:C.sub,lineHeight:1.3}}>{g[1]}</span><span style={{fontSize:11.5,fontWeight:700,color:s.c}}>{s.t}</span></span>
     </button>})}
    </div>
    {sel&&<div style={{...card,marginTop:10}}>
-    <div style={{fontSize:12,fontWeight:700,color:STATE[sel.state].c}}>{sel.name} · {STATE[sel.state].t}</div>
+    <div style={{fontSize:12,fontWeight:700,color:STATE[sel.state].c}}>{(GAUGE[sel.key]||[sel.name])[0]} · {STATE[sel.state].t}</div>
     <div style={{fontSize:16,fontWeight:600,marginTop:4,lineHeight:1.3}}>{sel.headline}</div>
     <div style={{fontSize:13,color:C.sub,marginTop:4,lineHeight:1.4}}>{sel.detail}</div>
     <ForYou text={sel.for_you}/>
     {sel.base_rate&&<div style={{fontSize:12,color:C.sub,marginTop:8,lineHeight:1.4}}>History: {sel.base_rate}</div>}
     <button onClick={()=>openSheet({explain:sel.key,item:sel})} style={{...btn(false),marginTop:10,width:'100%'}}>What is this gauge?</button>
    </div>}
+  </Section>}
+  {movers.length>0&&<Section title="Biggest movers today">
+   <Hint>Large US companies that moved most today. Context only: tap one to see what it does and why it moved.</Hint>
+   <div style={{...card,paddingTop:4,paddingBottom:4}}>
+    {movers.map((i:any,n:number)=>{const f=i.facts||{};return <div key={n} className="rowwrap"><Row icon={f.ret>0?'up':'down'} tone={f.ret>0?C.green:C.red} title={i.headline} detail={(d.profiles||{})[f.sym]?.official_industry||i.detail} open={{sym:f.sym,item:i,explain:'mover'}}/></div>})}
+   </div>
   </Section>}
  </>
 }
@@ -249,6 +275,7 @@ function EventsTab({d,ahead}:{d:any,ahead:any[]}){
  for(const c of ahead){const k=c.date||'Later';(groups[k]=groups[k]||[]).push(c)}
  const recent=d.recent||[]
  return <>
+  <div style={{fontSize:13.5,color:C.sub,lineHeight:1.45,margin:'4px 4px 0'}}>Things that could move your money over the next week: results from the biggest companies and from shares you own, key economic news, and big new listings. Tap any item for more.</div>
   {recent.length>0&&<Section title="Just happened"><div style={{...card,paddingTop:4,paddingBottom:4}}>
    {recent.map((c:any,n:number)=>{const [ic,tone]=kindIcon(c);return <Row key={n} icon={ic} tone={tone} title={c.headline} detail={c.detail} forYou={c.for_you} tag={c.mine?'Yours':undefined} open={{sym:c.sym||c.symbols?.[0],item:c,explain:c.kind}}/>})}
   </div></Section>}
@@ -295,9 +322,9 @@ function PortfolioTab({h,pf,d,onEdit}:{h:Holdings,pf:any,d:any,onEdit:()=>void})
    </div>
    <button onClick={onEdit} style={{...btn(false),marginTop:12,width:'100%'}}><Icon n="edit" size={18}/>Edit holdings</button>
   </Section>
-  <Section title="Paper trial">
-   <div style={card}><Row icon="spark" tone={C.amber} title={t?.status==='running'?`£${t.value} vs fund £${t.fund}`:'Starts January 2027'}
-    detail="Quarterly momentum picks, tracked on paper against your core fund." forYou="No real money. It must beat the fund for 12 quarters before it counts."/></div>
+  <Section title="The experiment">
+   <div style={card}><Row icon="spark" tone={C.amber} title={t?.status==='running'?`Paper result: £${t.value} vs £${t.fund} in your core fund`:'Starts January 2027'}
+    detail="A simple stock-picking rule, tested on paper against your core fund." forYou="No real money. It has to beat the fund for 12 quarters before the app treats it as a real idea." open={{explain:'experiment'}}/></div>
   </Section>
  </>
 }
@@ -387,6 +414,9 @@ const EXPLAIN:any={
  ipo:['New listing','A company selling shares on the stock market for the first time.','Prices swing hard for months, and many end their first year below the offer price.'],
  rocket:['Rocket','A small company whose shares jumped 20% or more in a day on heavy trading.','On average, shares like this do worse afterwards. Sometimes a run continues, especially when short sellers are forced to buy back.'],
  washout:['Bounce bet','A small company whose shares fell 30% or more in a day.','Some recover part of the fall within weeks; many keep falling.'],
+ mover:['Biggest movers','The large US companies whose shares moved most today, up or down.','You don\'t need to act on these. They help you understand the day, and sometimes a mover becomes an idea worth reading about.'],
+ experiment:['The experiment','A simple stock-picking rule (buy the 10 large companies whose shares rose most over the past year, every three months) that the app tests on paper against your core fund.','No real money is involved. After 12 quarters, if it has clearly beaten the fund after costs, it can be shown as a stronger idea. If not, it gets dropped.'],
+ news:['Market story','A news article explaining why shares moved today.','Background only. Your plan doesn\'t change.'],
  fda:['FDA decision','The date by which the US drug regulator must approve or reject a medicine (the "PDUFA date").','Small drug companies can double or halve on the decision. Shares often rise before the date and fall after it.'],
 }
 const money=(x:number)=>x>=1e9?`$${(x/1e9).toFixed(1)}bn`:x>=1e6?`$${(x/1e6).toFixed(0)}m`:`$${Math.round(x)}`
@@ -402,10 +432,10 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
  if(f.revenue)stats.push(['Yearly sales',money(f.revenue)+(f.revenue_growth!=null?` (${sgn(f.revenue_growth)})`:'')])
  if(f.net_income!=null)stats.push([f.net_income>=0?'Profit':'Loss',money(Math.abs(f.net_income))])
  if(f.runway_years!=null)stats.push(['Cash lasts',`~${f.runway_years} years`])
- return <div role="dialog" aria-modal="true" style={{position:'fixed',inset:0,background:C.bg,zIndex:50,overflowY:'auto'}}>
-  <div style={{maxWidth:480,margin:'0 auto',padding:'12px 16px 48px',color:C.ink,fontFamily:FONT}}>
-   <div style={{position:'sticky',top:0,background:C.bg,padding:'6px 0',display:'flex',alignItems:'center',justifyContent:'space-between',zIndex:1}}>
-    <button onClick={onClose} style={{...btn(false),minHeight:40,padding:'0 14px'}}>Close</button>
+ return <div role="dialog" aria-modal="true" style={{position:'fixed',inset:0,background:C.bg,zIndex:50,overflowY:'auto',WebkitOverflowScrolling:'touch'}}>
+  <div style={{maxWidth:480,margin:'0 auto',padding:'calc(12px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))',color:C.ink,fontFamily:FONT}}>
+   <div style={{padding:'6px 0',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+    <button onClick={onClose} style={{...btn(false),minHeight:44,padding:'0 16px'}}><span style={{display:'inline-flex',transform:'rotate(180deg)'}}><Icon n="chev" size={18} sw={2.4}/></span>Back</button>
     {p&&<span style={{fontSize:12,color:C.sub}}>{[x.sym,p.sector].filter(Boolean).join(' · ')}</span>}
    </div>
    <h1 style={{fontSize:24,fontWeight:800,margin:'12px 4px 4px',lineHeight:1.2}}>{p?.name||it?.headline||ex?.[0]||x.sym}</h1>
@@ -415,7 +445,10 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
     {it.detail&&<div style={{fontSize:13.5,color:C.sub,marginTop:4,lineHeight:1.45}}>{it.detail}</div>}
     <ForYou text={it.for_you}/>
    </div>}
-   {(p?.about||p?.official_industry)&&<>{head('What it does')}<div style={{...card,fontSize:14.5,lineHeight:1.5}}>{p.official_industry&&<div style={{fontSize:12.5,color:C.sub,marginBottom:6}}>Official industry: {p.official_industry}</div>}{p.about}</div></>}
+   {(p?.about||p?.official_industry||p?.ai?.what)&&<>{head('What it does')}<div style={{...card,fontSize:14.5,lineHeight:1.5}}>
+    {p.ai?.what&&<div style={{fontSize:15.5,fontWeight:600,marginBottom:8}}>{p.ai.what}</div>}
+    {p.official_industry&&<div style={{fontSize:12.5,color:C.sub,marginBottom:6}}>Official industry: {p.official_industry}</div>}
+    <div style={{color:p.ai?.what?C.sub:C.ink,fontSize:p.ai?.what?13.5:14.5}}>{p.about}</div></div></>}
    {stats.length>0&&<>{head('The numbers')}<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
     {stats.map(([k,v])=><div key={k} style={{...card,padding:12}}><div style={{fontSize:11.5,color:C.sub}}>{k}</div><div style={{fontSize:16,fontWeight:700,marginTop:2}}>{v}</div></div>)}
    </div>
@@ -424,14 +457,14 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
     <div style={{position:'relative',height:6,borderRadius:3,background:C.card2,margin:'10px 0 6px'}}><div style={{position:'absolute',left:`calc(${Math.max(0,Math.min(100,(price-p.low52)/((p.high52-p.low52)||1)*100))}% - 6px)`,top:-3,width:12,height:12,borderRadius:6,background:C.blue}}/></div>
     <div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:C.sub}}><span>${p.low52}</span><span>${p.high52}</span></div>
    </div>}</>}
-   {p?.ai&&<>{head('The pitch (AI research)')}<div style={card}>
+   {p?.ai&&<>{head('The pitch')}<div style={card}>
     <span style={{fontSize:12,fontWeight:700,color:p.ai.verdict==='Avoid'?C.red:p.ai.verdict==='Pure gamble'?C.amber:C.green,background:'#ffffff10',borderRadius:99,padding:'3px 10px'}}>{p.ai.verdict}</span>
     {p.ai.pitch&&<p style={{fontSize:14.5,lineHeight:1.5,margin:'10px 0 0'}}>{p.ai.pitch}</p>}
     {p.ai.upside&&<p style={{fontSize:14,lineHeight:1.5,margin:'8px 0 0'}}><b>Upside: </b>{p.ai.upside}</p>}
     {(p.ai.risks||[]).length>0&&<div style={{marginTop:8}}><b style={{fontSize:14}}>Risks</b><ul style={{margin:'4px 0 0',paddingLeft:18,fontSize:14,lineHeight:1.5}}>{p.ai.risks.map((r:string,k:number)=><li key={k}>{r}</li>)}</ul></div>}
     {p.ai.evidence&&<p style={{fontSize:14,lineHeight:1.5,margin:'8px 0 0'}}><b>Evidence: </b>{p.ai.evidence}</p>}
     <div style={{marginTop:8,display:'flex',flexDirection:'column',gap:4}}>{(p.ai.sources||[]).filter(safe).map((u:string)=><a key={u} href={u} target="_blank" rel="noreferrer" style={{fontSize:12.5,color:C.blue,overflowWrap:'anywhere'}}>{u.replace(/^https:\/\/(www\.)?/,'').slice(0,60)}</a>)}</div>
-    <div style={{fontSize:11.5,color:C.sub,marginTop:8}}>{p.ai.by}</div>
+    <div style={{fontSize:11.5,color:C.sub,marginTop:8,lineHeight:1.4}}>{p.ai.by}{p.ai.confidence?` Confidence: ${p.ai.confidence}.`:''}</div>
    </div></>}
    {p?.case&&(p.case.for.length>0||p.case.against.length>0)&&<>{head('The case for and against (from the numbers)')}<div style={card}>
     {p.case.for.map((t:string,k:number)=><div key={'f'+k} style={{display:'flex',gap:8,fontSize:14,lineHeight:1.45,marginTop:k?8:0}}><span style={{color:C.green}}><Icon n="up" size={16}/></span>{t}</div>)}
@@ -442,7 +475,7 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
     {safe(p.trial.source)&&<a href={p.trial.source} target="_blank" rel="noreferrer" style={{display:'inline-block',marginTop:8,fontSize:13,color:C.blue}}>Source: the company's SEC filing</a>}
     <div style={{fontSize:12,color:C.sub,marginTop:6}}>Companies describe their own results in the best light. Independent reviews may differ.</div>
    </div></>}
-   {p&&!p.ai&&x.explain&&['rocket','washout','fda','ipo'].includes(x.explain)&&<div style={{...card,marginTop:12,fontSize:13,color:C.sub,lineHeight:1.45}}>A written pitch and an independent check of the evidence appear here when AI research is switched on.</div>}
+   {p&&!p.ai&&x.explain&&['rocket','washout','fda','ipo'].includes(x.explain)&&<div style={{...card,marginTop:12,fontSize:13,color:C.sub,lineHeight:1.45}}>The written pitch appears after the next evening run.</div>}
    {ex&&<>{head(`About: ${ex[0].toLowerCase()}`)}<div style={card}>
     <div style={{fontSize:14.5,lineHeight:1.5}}>{ex[1]}</div>
     <div style={{fontSize:14,lineHeight:1.5,color:C.sub,marginTop:8}}>{ex[2]}</div>
@@ -455,6 +488,8 @@ function Sheet({x,d,onClose}:{x:any,d:any,onClose:()=>void}){
    {p&&safe(p.website)&&<a href={p.website} target="_blank" rel="noreferrer" style={{display:'inline-block',margin:'14px 4px',fontSize:13,color:C.blue}}>Company website</a>}
    {x.sym&&!p&&<div style={{...card,marginTop:12,fontSize:13.5,color:C.sub}}>No fact sheet for {x.sym} tonight. It appears after the next evening run.</div>}
   </div>
+  <button onClick={onClose} aria-label="Close and go back" style={{position:'fixed',left:'50%',transform:'translateX(-50%)',bottom:'calc(20px + env(safe-area-inset-bottom))',zIndex:51,
+   minHeight:52,padding:'0 28px',borderRadius:26,border:0,background:C.blue,color:'#fff',font:'inherit',fontSize:16,fontWeight:700,boxShadow:'0 6px 20px rgba(0,0,0,.45)'}}>Close</button>
  </div>
 }
 
@@ -489,7 +524,9 @@ function App(){
  const [h,setH]=useState<Holdings>(()=>{const x=fromHash();if(x){save(x);return x}return load()})
  const [editing,setEditing]=useState(false)
  const [sheet,setSheet]=useState<any>(null)
- openSheet=(x:any)=>{setSheet(x)}
+ openSheet=(x:any)=>{try{history.pushState({sheet:1},'')}catch{};setSheet(x);window.scrollTo(0,0)}
+ const closeSheet=()=>{if(history.state&&history.state.sheet){history.back()}else setSheet(null)}
+ useEffect(()=>{const f=()=>setSheet(null);window.addEventListener('popstate',f);return ()=>window.removeEventListener('popstate',f)},[])
  const [tab,setTab]=useState<string>(()=>{const t=location.hash.slice(1);return TABS.some(x=>x[0]===t)?t:'today'})
  const go=(t:string)=>{setTab(t);try{history.replaceState(null,'','#'+t)}catch{};window.scrollTo(0,0)}
  useEffect(()=>{
@@ -502,7 +539,7 @@ function App(){
  },[])
  useEffect(()=>{if(!today)return;const x=stamp(h,live,today);if(x!==h){save(x);setH(x)}},[today,live,h])
  if(editing)return <Editor h={h} onDone={x=>{if(x){save(x);setH(x)}setEditing(false)}}/>
- if(sheet&&today)return <Sheet x={sheet} d={today} onClose={()=>setSheet(null)}/>
+ if(sheet&&today)return <Sheet x={sheet} d={today} onClose={closeSheet}/>
  const shell={maxWidth:480,margin:'0 auto',minHeight:'100vh',boxSizing:'border-box' as const,padding:'12px 16px calc(96px + env(safe-area-inset-bottom))',background:C.bg,color:C.ink,fontFamily:FONT}
  if(!today)return <main style={shell}><div style={{...card,marginTop:20,color:C.sub}}>{err?"Today's call isn't ready yet. It appears after the evening run.":'Loading…'}</div></main>
  const pf=portfolio(h,live,today),p=personalise(today,h)
@@ -512,11 +549,11 @@ function App(){
  return <main style={shell}>
   <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',minHeight:44}}>
    <span style={{display:'inline-flex',alignItems:'center',gap:8,fontWeight:800,fontSize:18}}><span style={{width:28,height:28,borderRadius:8,background:C.blue,display:'inline-flex',alignItems:'center',justifyContent:'center'}}><Icon n="spark" size={16} color="#fff" sw={2.4}/></span>Signal Brief</span>
-   {t&&<span style={{fontSize:12,color:C.sub,display:'inline-flex',alignItems:'center',gap:6}}><span style={{width:7,height:7,borderRadius:4,background:C.green}}/>Live {t}</span>}
+   {t&&<span style={{fontSize:12,color:C.sub,display:'inline-flex',alignItems:'center',gap:6}}><span style={{width:7,height:7,borderRadius:4,background:C.green}}/>Prices updated {t}</span>}
   </header>
   {stale&&<div role="status" style={{...card,marginTop:8,padding:12,fontSize:13,color:C.amber}}>Latest update is from {longDate(today.as_of_close)}. Prices may be out of date.</div>}
   <div style={{marginTop:10}}>
-   {tab==='today'&&<TodayTab d={today} live={live} pf={pf} items={p.items} ahead={p.ahead} go={go}/>}
+   {tab==='today'&&<TodayTab d={today} live={live} pf={pf} mineItems={p.mineItems} worth={p.worth} ahead={p.ahead} go={go}/>}
    {tab==='market'&&<MarketTab d={today}/>}
    {tab==='events'&&<EventsTab d={today} ahead={p.ahead}/>}
    {tab==='wild'&&<WildTab d={today}/>}

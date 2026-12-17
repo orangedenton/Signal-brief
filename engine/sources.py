@@ -104,3 +104,21 @@ def news(symbol, day):
             return {"title": r["title"].strip()[:140], "publisher": r.get("publisher", "")[:40],
                     "url": "https://www.nasdaq.com" + r["url"]}
     return None
+
+
+def market_news(day, k=2):
+    """Today's market wrap headlines (why shares moved overall), from Nasdaq's news feed."""
+    j = get_json("https://api.nasdaq.com/api/news/topic/articlebysymbol?q=spy|etf&offset=0&limit=20")
+    want = date.fromisoformat(day).strftime("%b %d, %Y").replace(" 0", " ")
+    words = ("stock", "market", "s&p", "dow", "nasdaq", "wall street", "shares")
+    out = []
+    for r in ((j.get("data") or {}).get("rows")) or []:
+        t = r.get("title", "")
+        if (r.get("created", "").replace(" 0", " ") == want and str(r.get("url", "")).startswith("/articles/")
+                and any(w in t.lower() for w in words)):
+            out.append({"kind": "news", "headline": t.strip()[:140], "detail": f"{r.get('publisher', '')}, {r.get('ago', '')}".strip(", "),
+                        "for_you": "Background on today's market. Your plan doesn't change.", "action": "No action",
+                        "url": "https://www.nasdaq.com" + r["url"], "symbols": []})
+        if len(out) >= k:
+            break
+    return out

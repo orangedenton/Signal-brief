@@ -95,6 +95,10 @@ def context(P, t, out):
         errs += ev["errors"]
     except Exception as e:
         errs.append(f"events: {str(e)[:80]}")
+    try:
+        out["market_news"] = sources.market_news(P.dates[t])
+    except Exception as e:
+        errs.append(f"market news: {str(e)[:60]}")
     try:  # "why it moved": the day's top headline for big moves in your own shares
         for item in out.get("happening", []):
             f = item.get("facts", {})
@@ -120,7 +124,7 @@ def context(P, t, out):
     return out
 
 
-def company_sheets(P, t, out, errs, limit=16):
+def company_sheets(P, t, out, errs, limit=18):
     """Fact sheets (and optional AI research) for every company the screen mentions."""
     import profiles
     import wildcard
@@ -131,6 +135,8 @@ def company_sheets(P, t, out, errs, limit=16):
         f = i.get("facts", {})
         if f.get("kind") == "move":
             want.append((f["sym"], None, None))
+    for i in out.get("movers", [])[:3]:
+        want.append((i["facts"]["sym"], None, None))
     for c in out.get("recent", []) + out.get("ahead", []):
         for s in c.get("symbols", [])[:2]:
             want.append((s, None, None))
@@ -154,10 +160,13 @@ def company_sheets(P, t, out, errs, limit=16):
                 p["trial"] = {"quotes": profiles.trial_quotes(txt), "source": idea["source"]}
             except Exception as e:
                 errs.append(f"trial {sym}: {str(e)[:50]}")
-        if idea:
+        if idea or len(sheets) < 12:
+            idea = idea or {"headline": f"{p.get('name') or sym} is mentioned in today's app."}
             try:
-                ai = profiles.ai_research(sym, p.get("name") or sym, idea["headline"],
-                                          {k: p.get(k) for k in ("about", "cap", "high52", "low52", "analysts", "financials", "trial")})
+                facts = {k: p.get(k) for k in ("about", "official_industry", "cap", "price", "high52", "low52", "analysts",
+                                                "financials", "trial")}
+                facts["headlines"] = [x["title"] for x in p.get("news", [])]
+                ai = profiles.ai_research(sym, p.get("name") or sym, idea["headline"], facts)
                 if ai:
                     p["ai"] = ai
             except Exception as e:
