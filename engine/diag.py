@@ -1,42 +1,15 @@
-"""Feed check, run on GitHub: sample each free source so parsers match real formats."""
-import sys, os, io, zipfile
+"""Check the free AI model from GitHub Actions."""
+import os, sys, json, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import urllib.request
-from fetch import UA
-
-def get(u, n=700):
-    req = urllib.request.Request(u, headers={**UA, "Accept": "*/*", "User-Agent": UA["User-Agent"] if "sec.gov" not in u else "SignalBrief research contact@example.com"})
-    with urllib.request.urlopen(req, timeout=25) as r:
-        return r.status, r.read()
-
-URLS = [
-    "https://api.nasdaq.com/api/company/JBL/company-profile",
-    "https://api.nasdaq.com/api/quote/JBL/summary?assetclass=stocks",
-    "https://api.nasdaq.com/api/analyst/JBL/targetprice",
-    "https://api.nasdaq.com/api/company/JBL/financials?frequency=1",
-    "https://api.nasdaq.com/api/analyst/JBL/earnings-date",
-    "https://api.nasdaq.com/api/company/MLYS/company-profile",
-    "https://api.nasdaq.com/api/quote/MLYS/info?assetclass=stocks",
-]
-for u in URLS:
+tok = os.environ.get("GITHUB_TOKEN", "")
+print("token present:", bool(tok))
+for model in ("openai/gpt-4.1", "openai/gpt-4.1-mini", "openai/gpt-4o-mini"):
+    body = {"model": model, "max_tokens": 60, "messages": [{"role": "user", "content": 'Reply with JSON {"ok": true}'}]}
+    req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(body).encode(),
+                                 headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", "Accept": "application/json"})
     try:
-        s, b = get(u)
-        t = b.decode("utf-8", "replace")
-        lines = t.splitlines()
-        if "screener" in u:
-            import json as _j
-            d = _j.loads(t)["data"]
-            rows = d.get("rows") or (d.get("table") or {}).get("rows") or []
-            print("OK ", s, u, "rows", len(rows), "keys", list(rows[0].keys()) if rows else d.keys(), rows[:2], flush=True)
-        elif u.startswith("https://fred"):
-            print("OK ", s, u, "rows", len(lines), "first", lines[1:3], "last", lines[-2:], flush=True)
-        else:
-            print("OK ", s, u, "\n    ", t[:1500].replace("\n", " "), flush=True)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            print(model, r.status, r.read()[:400])
     except Exception as e:
-        print("ERR", u, str(e)[:120], flush=True)
-try:
-    s, b = get("https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_daily_CSV.zip")
-    z = zipfile.ZipFile(io.BytesIO(b)); t = z.read(z.namelist()[0]).decode("latin1").splitlines()
-    print("OK french daily", len(t), t[3:6], t[-3:], flush=True)
-except Exception as e:
-    print("ERR french", str(e)[:120], flush=True)
+        body = getattr(e, "read", lambda: b"")()[:300]
+        print(model, "ERR", str(e)[:100], body)
