@@ -1,6 +1,6 @@
 {
  "as_of_close": "2026-12-16",
- "generated_utc": "2026-12-17T20:37:58+00:00",
+ "generated_utc": "2026-12-17T21:09:56+00:00",
  "call": "rust",
  "headline": "Hold steady.",
  "summary": "Global shares are 10.6% below their recent high. Falls like this are part of investing.",
@@ -582,25 +582,13 @@
   "starts": "2027-01-01",
   "quarters": 0
  },
- "happening": [
-  {
-   "headline": "Global shares down 10.6% from high",
-   "detail": "Broad selling, not about your picks.",
-   "action": "No action",
-   "for_you": "Keep your plan. Selling in a fall usually locks in losses.",
-   "by": "template",
-   "facts": {
-    "kind": "market",
-    "sym": "VT",
-    "name": "Global shares",
-    "fall_from_high": 0.10605308856363194
-   }
-  },
+ "happening": [],
+ "movers": [
   {
    "headline": "Jabil rose 21.0%",
-   "detail": "Much bigger than its usual day.",
+   "detail": "One of the biggest moves among large US companies today.",
    "action": "No action",
-   "for_you": "Not in your plan. No action.",
+   "for_you": "You don't own it, so nothing to do. Tap to see what the company does and why it moved.",
    "by": "template",
    "facts": {
     "kind": "move",
@@ -1070,6 +1058,26 @@
    "2026-12-23"
   ]
  ],
+ "market_news": [
+  {
+   "kind": "news",
+   "headline": "Stocks Edge Higher on Tech Stock Strength",
+   "detail": "Barchart, 20 hours ago",
+   "for_you": "Background on today's market. Your plan doesn't change.",
+   "action": "No action",
+   "url": "https://www.nasdaq.com/articles/stocks-edge-higher-tech-stock-strength",
+   "symbols": []
+  },
+  {
+   "kind": "news",
+   "headline": "Stocks Supported as Sentiment in the AI Trade Improves",
+   "detail": "Barchart, 22 hours ago",
+   "for_you": "Background on today's market. Your plan doesn't change.",
+   "action": "No action",
+   "url": "https://www.nasdaq.com/articles/stocks-supported-sentiment-ai-trade-improves",
+   "symbols": []
+  }
+ ],
  "wild": {
   "ideas": [
    {
@@ -1216,7 +1224,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Mineralys Therapeutics is a biopharmaceutical company focused on developing medicines to target hypertension and related comorbidities such as chronic kidney disease, obstructive sleep apnea and other diseases driven by dysregulated aldosterone. Its initial product candidate, lorundrostat, is an investigational, proprietary, orally administered, highly selective aldosterone synthase inhibitor.",
    "website": "https://mineralystx.com",
-   "cap": 1168953680.0,
+   "cap": 1189321813.0,
    "high52": 38.4,
    "low52": 12.875,
    "analysts": {
@@ -1283,7 +1291,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Praxis Precision Medicines is a fully integrated, leading central nervous system (CNS) precision neuroscience biopharmaceutical company, translating insights from genetic epilepsies into the development of therapies for CNS disorders characterized by neuronal excitation-inhibition imbalance. Praxis is applying genetic insights to the discovery and development of therapies for rare and more prevalent neurological diso",
    "website": "https://www.praxismedicines.com",
-   "cap": 10160948547.0,
+   "cap": 10111474298.0,
    "high52": 408.74,
    "low52": 236.795,
    "analysts": {
@@ -1349,7 +1357,7 @@
    "industry": "Electric Utilities: Central",
    "about": "Fervo Energy is a modern power company built around one of the market's most important needs: affordable, dependable new power supply. Through the large-scale deployment of enhanced geothermal systems, Fervo has established a repeatable, industrial approach to building utility-scale power.",
    "website": "https://fervoenergy.com/",
-   "cap": 5342827612.0,
+   "cap": 5339877403.0,
    "high52": 42.65,
    "low52": 7.635,
    "financials": {
@@ -1395,7 +1403,7 @@
    "industry": "Auto Parts:O.E.M.",
    "about": "AEye offers unique software-defined lidar solutions that enable advanced driver-assistance, vehicle autonomy, smart infrastructure, security, and logistics applications that save lives and propel the future of transportation and mobility. AEye's flagship product, Apollo, has been widely recognized for its small form factor and its ability to detect objects at up to one kilometer.",
    "website": "https://www.aeye.ai",
-   "cap": 36538484.0,
+   "cap": 35312109.0,
    "high52": 3.05,
    "low52": 0.5802,
    "analysts": {
@@ -1436,7 +1444,7 @@
    "industry": "Biotechnology: Pharmaceutical Preparations",
    "about": "Annexon Biosciences (Nasdaq: ANNX) is advancing the next generation platform of targeted immunotherapies for nearly 10 million people worldwide living with serious neuroinflammatory diseases. Annexon's mission is to deliver game-changing therapies to patients so that they can live their best lives.",
    "website": "https://www.annexonbio.com",
-   "cap": 337652252.0,
+   "cap": 332883152.0,
    "high52": 7.18,
    "low52": 1.3,
    "analysts": {
@@ -1495,7 +1503,7 @@
    "industry": "Electrical Products",
    "about": "With 60 years of experience across industries and a vast network of over 120 sites worldwide, Jabil combines global reach with local expertise to deliver both scalable and customized solutions.",
    "website": "https://www.jabil.com",
-   "cap": 31797389281.0,
+   "cap": 31640347396.0,
    "high52": 428.9322,
    "low52": 206.76,
    "analysts": {
@@ -1515,6 +1523,12 @@
    },
    "news": [
     {
+     "title": "JBL Crosses Above Key Moving Average Level",
+     "date": "Dec 17, 2026",
+     "publisher": "BNK Invest",
+     "url": "https://www.nasdaq.com/articles/jbl-crosses-above-key-moving-average-level"
+    },
+    {
      "title": "From AI Ambition to Earnings Acceleration: Is Wall Street Underpricing Jabil?",
      "date": "Dec 17, 2026",
      "publisher": "MarketBeat",
@@ -1525,12 +1539,6 @@
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
      "url": "https://www.nasdaq.com/articles/3-things-investors-should-know-about-jabils-q1"
-    },
-    {
-     "title": "Jabil Raises AI Revenue Outlook to $27.6 Billion: Can Capacity Keep Up?",
-     "date": "Dec 17, 2026",
-     "publisher": "Zacks",
-     "url": "https://www.nasdaq.com/articles/jabil-raises-ai-revenue-outlook-276-billion-can-capacity-keep"
     }
    ],
    "official_industry": "Printed circuit boards",
@@ -1551,7 +1559,7 @@
    "industry": "Semiconductors",
    "about": "Micron Technology, Inc. is a global leader in semiconductor memory and storage, powering AI and compute-intensive applications from cloud to edge.",
    "website": "https://www.micron.com",
-   "cap": 955054515684.0,
+   "cap": 976967657551.0,
    "high52": 1255.0,
    "low52": 221.69,
    "analysts": {
@@ -1609,7 +1617,7 @@
    "industry": "Computer Software: Programming, Data Processing",
    "about": "Alphabet Inc offers various products and platforms in the United States, Europe, the Middle East, Africa, the Asia-Pacific, Canada, and Latin America. It operates through Google Services, Google Cloud, and Other Bets segments.",
    "website": "https://www.abc.xyz",
-   "cap": 3437033580000.0,
+   "cap": 3441090600000.0,
    "high52": 408.61,
    "low52": 259.0,
    "analysts": {
@@ -1665,7 +1673,7 @@
    "industry": "Telecommunications Equipment",
    "about": "AST SpaceMobile is building the first and only global cellular broadband network in space to operate directly with standard, unmodified mobile devices based on our extensive IP and patent portfolio, and designed for both commercial and government applications.",
    "website": "https://www.ast-science.com",
-   "cap": 10220699201.0,
+   "cap": 10380710148.0,
    "high52": 133.8599,
    "low52": 21.7418,
    "analysts": {
@@ -1725,7 +1733,7 @@
    "industry": "Computer Software: Prepackaged Software",
    "about": "Anthropic is a frontier AI company whose mission is to steer the trajectory of AI to advance human progress. Anthropic is a public benefit corporation-a for-profit committed to operating in service of social and public good-and controlled by a Long Term Benefit Trust, a group of independent experts in AI safety, national security, public policy, and social enterprise.",
    "website": "https://www.anthropic.com/",
-   "cap": 1838323454901.0,
+   "cap": 1813338330999.0,
    "high52": 134.57,
    "low52": 73.85,
    "financials": {
@@ -1737,6 +1745,12 @@
    },
    "news": [
     {
+     "title": "Nvidia or Anthropic? Here's Which Stock Analysts Expect to Perform Better by the End of 2027.",
+     "date": "Dec 17, 2026",
+     "publisher": "The Motley Fool",
+     "url": "https://www.nasdaq.com/articles/nvidia-or-anthropic-heres-which-stock-analysts-expect-perform-better-end-2027"
+    },
+    {
      "title": "Where Will Anthropic Stock Be in 3 Years?",
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
@@ -1747,12 +1761,6 @@
      "date": "Dec 17, 2026",
      "publisher": "The Motley Fool",
      "url": "https://www.nasdaq.com/articles/which-ai-stock-has-most-upside-2027-anthropic-vs-spacex"
-    },
-    {
-     "title": "Anthropic Joins the Nasdaq-100 Before the End of the Year. History Says This Is What Happens Next.",
-     "date": "Dec 17, 2026",
-     "publisher": "The Motley Fool",
-     "url": "https://www.nasdaq.com/articles/anthropic-joins-nasdaq-100-end-year-history-says-what-happens-next"
     }
    ],
    "official_industry": "Services-prepackaged software",
@@ -1762,6 +1770,17 @@
    }
   }
  },
- "context_errors": [],
+ "context_errors": [
+  "ai MLYS: Expecting value: line 1 column 1 (char 0)",
+  "ai PRAX: Expecting value: line 1 column 1 (char 0)",
+  "ai FRVO: Expecting value: line 1 column 1 (char 0)",
+  "ai LIDR: Expecting value: line 1 column 1 (char 0)",
+  "ai ANNX: Expecting value: line 1 column 1 (char 0)",
+  "ai JBL: Expecting value: line 1 column 1 (char 0)",
+  "ai MU: Expecting value: line 1 column 1 (char 0)",
+  "ai GOOGL: Expecting value: line 1 column 1 (char 0)",
+  "ai ASTS: Expecting value: line 1 column 1 (char 0)",
+  "ai ANT: Expecting value: line 1 column 1 (char 0)"
+ ],
  "record_hash": "6948af4ab407e0601f76274ba6a9da2f0f84b93dd930ace6769bf9f7d5aafab7"
 }
